@@ -117,6 +117,9 @@
     <string name="section_appearance">外観</string>
     <string name="settings_show_title">ウィジェットタイトルを表示</string>
     <string name="settings_show_title_desc">HADoアイコンとタイトルバーを表示</string>
+    <string name="settings_corner_refresh">角の更新ボタン</string>
+    <string name="settings_corner_refresh_desc">右下の角に小さな更新ボタンを表示</string>
+    <string name="settings_corner_refresh_disabled">ウィジェットタイトルを非表示にしている場合のみ</string>
     <string name="settings_hide_single_list_name">リスト名を非表示</string>
     <string name="settings_hide_single_list_name_desc">ウィジェットにリストが1つだけの場合、リストの見出しを非表示にします</string>
     <string name="settings_hide_single_list_name_disabled">ウィジェットにリストが1つの場合のみ</string>

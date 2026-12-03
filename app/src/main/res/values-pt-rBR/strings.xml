@@ -117,6 +117,9 @@
     <string name="section_appearance">Aparência</string>
     <string name="settings_show_title">Mostrar título do widget</string>
     <string name="settings_show_title_desc">Exibir o ícone e a barra de título do HAdo</string>
+    <string name="settings_corner_refresh">Botão de atualizar no canto</string>
+    <string name="settings_corner_refresh_desc">Mostrar um pequeno botão de atualizar no canto inferior direito</string>
+    <string name="settings_corner_refresh_disabled">Só quando o título do widget está oculto</string>
     <string name="settings_hide_single_list_name">Ocultar nome da lista</string>
     <string name="settings_hide_single_list_name_desc">Ocultar o cabeçalho quando o widget mostra só uma lista</string>
     <string name="settings_hide_single_list_name_disabled">Só quando o widget mostra uma lista</string>

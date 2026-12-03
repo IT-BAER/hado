@@ -21,6 +21,7 @@ data class WidgetSettings(
     val compactMode: Boolean = false,
     val checkboxOnly: Boolean = false,  // true = only checkbox toggles, false = entire row toggles
     val showTitle: Boolean = true,  // show HAdo icon + title bar
+    val showCornerRefresh: Boolean = false, // floating refresh button, only used while the title bar is hidden
     val showListIcons: Boolean = true,
     val autoFocusOnOpen: Boolean = false,
     val listOrder: List<String> = emptyList(), // entity IDs in display order
@@ -56,6 +57,7 @@ object WidgetSettingsManager {
     private const val KEY_COMPACT_MODE = "compact_mode_"
     private const val KEY_CHECKBOX_ONLY = "checkbox_only_"
     private const val KEY_SHOW_TITLE = "show_title_"
+    private const val KEY_SHOW_CORNER_REFRESH = "show_corner_refresh_"
     private const val KEY_SHOW_LIST_ICONS = "show_list_icons_"
     private const val KEY_AUTO_FOCUS_ON_OPEN = "auto_focus_on_open_"
     private const val KEY_LIST_ORDER = "list_order_json_"
@@ -113,6 +115,7 @@ object WidgetSettingsManager {
             compactMode = p.getBoolean("$KEY_COMPACT_MODE$appWidgetId", false),
             checkboxOnly = p.getBoolean("$KEY_CHECKBOX_ONLY$appWidgetId", false),
             showTitle = p.getBoolean("$KEY_SHOW_TITLE$appWidgetId", true),
+            showCornerRefresh = p.getBoolean("$KEY_SHOW_CORNER_REFRESH$appWidgetId", false),
             showListIcons = p.getBoolean("$KEY_SHOW_LIST_ICONS$appWidgetId", true),
             autoFocusOnOpen = p.getBoolean("$KEY_AUTO_FOCUS_ON_OPEN$appWidgetId", false),
             listOrder = try {
@@ -138,6 +141,7 @@ object WidgetSettingsManager {
             putBoolean("$KEY_COMPACT_MODE$appWidgetId", settings.compactMode)
             putBoolean("$KEY_CHECKBOX_ONLY$appWidgetId", settings.checkboxOnly)
             putBoolean("$KEY_SHOW_TITLE$appWidgetId", settings.showTitle)
+            putBoolean("$KEY_SHOW_CORNER_REFRESH$appWidgetId", settings.showCornerRefresh)
             putBoolean("$KEY_SHOW_LIST_ICONS$appWidgetId", settings.showListIcons)
             putBoolean("$KEY_AUTO_FOCUS_ON_OPEN$appWidgetId", settings.autoFocusOnOpen)
             putString("$KEY_LIST_ORDER$appWidgetId", Gson().toJson(settings.listOrder))
@@ -168,6 +172,7 @@ object WidgetSettingsManager {
             remove("$KEY_COMPACT_MODE$appWidgetId")
             remove("$KEY_CHECKBOX_ONLY$appWidgetId")
             remove("$KEY_SHOW_TITLE$appWidgetId")
+            remove("$KEY_SHOW_CORNER_REFRESH$appWidgetId")
             remove("$KEY_SHOW_LIST_ICONS$appWidgetId")
             remove("$KEY_AUTO_FOCUS_ON_OPEN$appWidgetId")
             remove("$KEY_LIST_ORDER$appWidgetId")

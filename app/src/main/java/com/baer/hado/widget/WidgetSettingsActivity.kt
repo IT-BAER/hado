@@ -125,6 +125,7 @@ private fun WidgetSettingsScreen(
     var compactMode by remember { mutableStateOf(existingSettings.compactMode) }
     var checkboxOnly by remember { mutableStateOf(existingSettings.checkboxOnly) }
     var showTitle by remember { mutableStateOf(existingSettings.showTitle) }
+    var showCornerRefresh by remember { mutableStateOf(existingSettings.showCornerRefresh) }
     var showListIcons by remember { mutableStateOf(existingSettings.showListIcons) }
     var autoFocusOnOpen by remember { mutableStateOf(existingSettings.autoFocusOnOpen) }
     var listOrder by remember { mutableStateOf(existingSettings.listOrder) }
@@ -150,6 +151,7 @@ private fun WidgetSettingsScreen(
         compactMode = compactMode,
         checkboxOnly = checkboxOnly,
         showTitle = showTitle,
+        showCornerRefresh = showCornerRefresh,
         showListIcons = showListIcons,
         autoFocusOnOpen = autoFocusOnOpen,
         listOrder = listOrder,
@@ -538,6 +540,41 @@ private fun WidgetSettingsScreen(
                         .fillMaxWidth()
                         .padding(horizontal = 8.dp, vertical = 8.dp)
                 )
+
+                HorizontalDivider()
+
+                // The title bar carries its own refresh button, so the corner one only applies without it.
+                val cornerRefreshEnabled = !showTitle
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(enabled = cornerRefreshEnabled) { showCornerRefresh = !showCornerRefresh }
+                        .padding(horizontal = 8.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.settings_corner_refresh),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = if (cornerRefreshEnabled) Color.Unspecified
+                            else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                        )
+                        Text(
+                            text = stringResource(
+                                if (cornerRefreshEnabled) R.string.settings_corner_refresh_desc
+                                else R.string.settings_corner_refresh_disabled
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = showCornerRefresh,
+                        onCheckedChange = { showCornerRefresh = it },
+                        enabled = cornerRefreshEnabled
+                    )
+                }
 
                 HorizontalDivider()
 

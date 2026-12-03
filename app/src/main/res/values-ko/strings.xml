@@ -117,6 +117,9 @@
     <string name="section_appearance">모양</string>
     <string name="settings_show_title">위젯 제목 표시</string>
     <string name="settings_show_title_desc">HAdo 아이콘 및 제목 표시줄 표시</string>
+    <string name="settings_corner_refresh">모서리 새로고침 버튼</string>
+    <string name="settings_corner_refresh_desc">오른쪽 아래 모서리에 작은 새로고침 버튼 표시</string>
+    <string name="settings_corner_refresh_disabled">위젯 제목을 숨긴 경우에만</string>
     <string name="settings_hide_single_list_name">목록 이름 숨기기</string>
     <string name="settings_hide_single_list_name_desc">위젯에 목록이 하나만 표시될 때 목록 머리글 숨기기</string>
     <string name="settings_hide_single_list_name_disabled">위젯에 목록이 하나일 때만</string>

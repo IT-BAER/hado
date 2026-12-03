@@ -41,6 +41,7 @@ import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
+import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.layout.width
@@ -143,6 +144,8 @@ class TodoWidget : GlanceAppWidget() {
 
         val hideListHeader = settings.hideSingleListName && lists.size == 1
         val showMic = settings.showWidgetMic && VoiceInput.isAvailable(context)
+        // The title bar has its own refresh button; the corner one stands in for it when the bar is hidden.
+        val showCornerRefresh = !settings.showTitle && settings.showCornerRefresh
 
         val outerPadding = if (settings.compactMode) 6.dp else 12.dp
         val headerBottomPad = if (settings.compactMode) 4.dp else 8.dp
@@ -155,112 +158,126 @@ class TodoWidget : GlanceAppWidget() {
             GlanceModifier.background(colorProvider = GlanceTheme.colors.widgetBackground)
         }
 
-        Column(
+        Box(
             modifier = GlanceModifier
                 .fillMaxSize()
                 .then(bgModifier)
                 .cornerRadius(16.dp)
-                .padding(vertical = outerPadding)
         ) {
-            // Top bar
-            if (settings.showTitle) {
-                Row(
-                    modifier = GlanceModifier
-                        .fillMaxWidth()
-                        .padding(bottom = headerBottomPad, start = outerPadding, end = outerPadding),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+            Column(
+                modifier = GlanceModifier
+                    .fillMaxSize()
+                    .padding(vertical = outerPadding)
+            ) {
+                // Top bar
+                if (settings.showTitle) {
                     Row(
                         modifier = GlanceModifier
-                            .defaultWeight()
-                            .clickable(actionRunCallback<OpenAppAction>()),
+                            .fillMaxWidth()
+                            .padding(bottom = headerBottomPad, start = outerPadding, end = outerPadding),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        Row(
+                            modifier = GlanceModifier
+                                .defaultWeight()
+                                .clickable(actionRunCallback<OpenAppAction>()),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Image(
+                                provider = ImageProvider(R.mipmap.ic_launcher_monochrome),
+                                contentDescription = null,
+                                modifier = GlanceModifier.size(48.dp),
+                                colorFilter = ColorFilter.tint(GlanceTheme.colors.primary)
+                            )
+                            Spacer(GlanceModifier.width(6.dp))
+                            Text(
+                                text = settings.customTitle.ifBlank { LocalContext.current.getString(R.string.app_name) },
+                                style = TextStyle(
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = settings.fontSize.titleSp.sp,
+                                    color = GlanceTheme.colors.onSurface
+                                ),
+                                maxLines = 1
+                            )
+                        }
+                        if (hideListHeader) {
+                            QuickAddButtons(lists.first(), appWidgetId, showMic)
+                            Spacer(GlanceModifier.width(4.dp))
+                        }
                         Image(
-                            provider = ImageProvider(R.mipmap.ic_launcher_monochrome),
-                            contentDescription = null,
-                            modifier = GlanceModifier.size(48.dp),
-                            colorFilter = ColorFilter.tint(GlanceTheme.colors.primary)
+                            provider = ImageProvider(R.drawable.ic_widget_refresh),
+                            contentDescription = LocalContext.current.getString(R.string.cd_refresh),
+                            modifier = GlanceModifier
+                                .size(22.dp)
+                                .clickable(actionRunCallback<RefreshAction>()),
+                            colorFilter = ColorFilter.tint(GlanceTheme.colors.onSurfaceVariant)
                         )
-                        Spacer(GlanceModifier.width(6.dp))
+                    }
+                }
+
+                if (lists.isEmpty()) {
+                    Box(
+                        modifier = GlanceModifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
                         Text(
-                            text = settings.customTitle.ifBlank { LocalContext.current.getString(R.string.app_name) },
-                            style = TextStyle(
-                                fontWeight = FontWeight.Bold,
-                                fontSize = settings.fontSize.titleSp.sp,
-                                color = GlanceTheme.colors.onSurface
+                            text = LocalContext.current.getString(
+                                if (prefs[TodoWidgetKeys.SERVER_REMOVED_KEY] == true) R.string.widget_server_removed
+                                else R.string.widget_no_lists
                             ),
-                            maxLines = 1
+                            style = TextStyle(
+                                color = GlanceTheme.colors.onSurfaceVariant,
+                                fontSize = settings.fontSize.itemSp.sp
+                            )
                         )
                     }
-                    if (hideListHeader) {
-                        QuickAddButtons(lists.first(), appWidgetId, showMic)
-                        Spacer(GlanceModifier.width(4.dp))
+                } else {
+                    val rows = mutableListOf<WidgetRow>()
+                    val anyListHasIcon = settings.showListIcons && lists.any { list ->
+                        (list.iconType != null && list.iconValue != null) ||
+                            ListIconManager.resolveIcon(context, TokenManager.scopedKey(settings.accountId, list.entityId)) != null
                     }
-                    Image(
-                        provider = ImageProvider(R.drawable.ic_widget_refresh),
-                        contentDescription = LocalContext.current.getString(R.string.cd_refresh),
-                        modifier = GlanceModifier
-                            .size(22.dp)
-                            .clickable(actionRunCallback<RefreshAction>()),
-                        colorFilter = ColorFilter.tint(GlanceTheme.colors.onSurfaceVariant)
-                    )
-                }
-            }
+                    lists.forEachIndexed { index, list ->
+                        if (!hideListHeader) {
+                            rows.add(WidgetRow.Header(list.entityId, list.name, list.iconType, list.iconValue, list.supportedFeatures, isFirstHeader = index == 0))
+                        }
+                        val activeItems = list.items.filter { !it.isCompleted }
+                        val completedItems = list.items.filter { it.isCompleted }
+                        if (activeItems.isEmpty() && completedItems.isEmpty()) {
+                            rows.add(WidgetRow.EmptyHint(list.entityId))
+                        }
+                        for (item in activeItems) {
+                            rows.add(WidgetRow.Item(list.entityId, item, list.name, list.supportedFeatures))
+                        }
+                        for (item in completedItems) {
+                            rows.add(WidgetRow.Item(list.entityId, item, list.name, list.supportedFeatures))
+                        }
+                    }
+                    // Without header and top bar the widget has no other add entry point.
+                    if (hideListHeader && !settings.showTitle) {
+                        rows.add(WidgetRow.AddRow(lists.first().entityId))
+                    }
+                    // Lets the last row scroll clear of the floating refresh button.
+                    if (showCornerRefresh) {
+                        rows.add(WidgetRow.BottomSpace)
+                    }
 
-            if (lists.isEmpty()) {
-                Box(
-                    modifier = GlanceModifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = LocalContext.current.getString(
-                            if (prefs[TodoWidgetKeys.SERVER_REMOVED_KEY] == true) R.string.widget_server_removed
-                            else R.string.widget_no_lists
-                        ),
-                        style = TextStyle(
-                            color = GlanceTheme.colors.onSurfaceVariant,
-                            fontSize = settings.fontSize.itemSp.sp
-                        )
-                    )
-                }
-            } else {
-                val rows = mutableListOf<WidgetRow>()
-                val anyListHasIcon = settings.showListIcons && lists.any { list ->
-                    (list.iconType != null && list.iconValue != null) ||
-                        ListIconManager.resolveIcon(context, TokenManager.scopedKey(settings.accountId, list.entityId)) != null
-                }
-                lists.forEachIndexed { index, list ->
-                    if (!hideListHeader) {
-                        rows.add(WidgetRow.Header(list.entityId, list.name, list.iconType, list.iconValue, list.supportedFeatures, isFirstHeader = index == 0))
-                    }
-                    val activeItems = list.items.filter { !it.isCompleted }
-                    val completedItems = list.items.filter { it.isCompleted }
-                    if (activeItems.isEmpty() && completedItems.isEmpty()) {
-                        rows.add(WidgetRow.EmptyHint(list.entityId))
-                    }
-                    for (item in activeItems) {
-                        rows.add(WidgetRow.Item(list.entityId, item, list.name, list.supportedFeatures))
-                    }
-                    for (item in completedItems) {
-                        rows.add(WidgetRow.Item(list.entityId, item, list.name, list.supportedFeatures))
-                    }
-                }
-                // Without header and top bar the widget has no other add entry point.
-                if (hideListHeader && !settings.showTitle) {
-                    rows.add(WidgetRow.AddRow(lists.first().entityId))
-                }
-
-                LazyColumn(modifier = GlanceModifier.fillMaxSize()) {
-                    items(rows, itemId = { it.stableId }) { row ->
-                        when (row) {
-                            is WidgetRow.Header -> ListHeader(row.entityId, row.name, row.iconType, row.iconValue, row.supportedFeatures, row.isFirstHeader, settings, anyListHasIcon, appWidgetId, showMic)
-                            is WidgetRow.Item -> TodoItemRow(row.item, row.entityId, row.listName, row.supportedFeatures, settings, pendingToggleIds.contains(pendingToggleKey(row.entityId, row.item.uid)), appWidgetId)
-                            is WidgetRow.EmptyHint -> EmptyHintRow(settings)
-                            is WidgetRow.AddRow -> AddRow(lists.first(), settings, appWidgetId, showMic)
+                    LazyColumn(modifier = GlanceModifier.fillMaxSize()) {
+                        items(rows, itemId = { it.stableId }) { row ->
+                            when (row) {
+                                is WidgetRow.Header -> ListHeader(row.entityId, row.name, row.iconType, row.iconValue, row.supportedFeatures, row.isFirstHeader, settings, anyListHasIcon, appWidgetId, showMic)
+                                is WidgetRow.Item -> TodoItemRow(row.item, row.entityId, row.listName, row.supportedFeatures, settings, pendingToggleIds.contains(pendingToggleKey(row.entityId, row.item.uid)), appWidgetId)
+                                is WidgetRow.EmptyHint -> EmptyHintRow(settings)
+                                is WidgetRow.AddRow -> AddRow(lists.first(), settings, appWidgetId, showMic)
+                                is WidgetRow.BottomSpace -> Spacer(GlanceModifier.fillMaxWidth().height(CORNER_BUTTON_SPACE))
+                            }
                         }
                     }
                 }
+            }
+
+            if (showCornerRefresh) {
+                CornerRefreshButton(settings)
             }
         }
     }
@@ -268,6 +285,8 @@ class TodoWidget : GlanceAppWidget() {
     @Composable
     private fun ListHeader(entityId: String, name: String, iconType: String?, iconValue: String?, supportedFeatures: Int?, isFirstHeader: Boolean, settings: WidgetSettings, anyListHasIcon: Boolean, appWidgetId: String, showMic: Boolean) {
         val topPad = when {
+            // Nothing sits above the first header when the title bar is hidden, so don't leave a gap for it.
+            isFirstHeader && !settings.showTitle -> if (settings.compactMode) 2.dp else 4.dp
             settings.compactMode && isFirstHeader -> 10.dp
             settings.compactMode -> 6.dp
             isFirstHeader -> 16.dp
@@ -365,6 +384,32 @@ class TodoWidget : GlanceAppWidget() {
                 )
             }
             QuickAddButtons(entityId, name, supportedFeatures, appWidgetId, showMic)
+        }
+    }
+
+    /** Small round refresh button floating in the bottom-right corner, for widgets without a title bar. */
+    @Composable
+    private fun CornerRefreshButton(settings: WidgetSettings) {
+        val inset = if (settings.compactMode) 4.dp else 8.dp
+        Box(
+            modifier = GlanceModifier.fillMaxSize().padding(end = inset, bottom = inset),
+            contentAlignment = Alignment.BottomEnd
+        ) {
+            Box(
+                modifier = GlanceModifier
+                    .size(CORNER_BUTTON_SIZE)
+                    .cornerRadius(CORNER_BUTTON_SIZE / 2)
+                    .background(colorProvider = GlanceTheme.colors.secondaryContainer)
+                    .clickable(actionRunCallback<RefreshAction>()),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    provider = ImageProvider(R.drawable.ic_widget_refresh),
+                    contentDescription = LocalContext.current.getString(R.string.cd_refresh),
+                    modifier = GlanceModifier.size(20.dp),
+                    colorFilter = ColorFilter.tint(GlanceTheme.colors.onSecondaryContainer)
+                )
+            }
         }
     }
 
@@ -637,7 +682,16 @@ sealed class WidgetRow {
     data class AddRow(val entityId: String) : WidgetRow() {
         override val stableId: Long get() = (entityId + "_add").hashCode().toLong()
     }
+
+    /** Empty row at the end of the list, so the corner refresh button never covers the last item. */
+    data object BottomSpace : WidgetRow() {
+        override val stableId: Long get() = "bottom_space".hashCode().toLong()
+    }
 }
+
+private val CORNER_BUTTON_SIZE = 36.dp
+// Button size plus its inset, so the last row ends just above the button.
+private val CORNER_BUTTON_SPACE = 48.dp
 
 object TodoWidgetKeys {
     val ALL_LISTS_KEY = stringPreferencesKey("widget_all_lists")

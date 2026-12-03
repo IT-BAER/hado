@@ -115,6 +115,9 @@
     <string name="settings_auto_focus_on_open_desc">Automatisch het nieuwe-itemveld focussen bij het openen van een lijst</string>    <string name="section_appearance">Uiterlijk</string>
     <string name="settings_show_title">Widgettitel tonen</string>
     <string name="settings_show_title_desc">HAdo-pictogram en titelbalk weergeven</string>
+    <string name="settings_corner_refresh">Vernieuwknop in de hoek</string>
+    <string name="settings_corner_refresh_desc">Toon een kleine vernieuwknop in de rechteronderhoek</string>
+    <string name="settings_corner_refresh_disabled">Alleen als de widgettitel verborgen is</string>
     <string name="settings_hide_single_list_name">Lijstnaam verbergen</string>
     <string name="settings_hide_single_list_name_desc">Lijstkop verbergen als de widget maar één lijst toont</string>
     <string name="settings_hide_single_list_name_disabled">Alleen als de widget één lijst toont</string>

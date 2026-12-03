@@ -117,6 +117,9 @@
     <string name="section_appearance">Внешний вид</string>
     <string name="settings_show_title">Показать заголовок виджета</string>
     <string name="settings_show_title_desc">Отображать значок и заголовок HAdo</string>
+    <string name="settings_corner_refresh">Кнопка обновления в углу</string>
+    <string name="settings_corner_refresh_desc">Показывать маленькую кнопку обновления в правом нижнем углу</string>
+    <string name="settings_corner_refresh_disabled">Только если заголовок виджета скрыт</string>
     <string name="settings_hide_single_list_name">Скрыть название списка</string>
     <string name="settings_hide_single_list_name_desc">Скрывать заголовок, если виджет показывает только один список</string>
     <string name="settings_hide_single_list_name_disabled">Только если виджет показывает один список</string>
