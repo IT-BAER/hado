@@ -62,6 +62,9 @@
     <!-- Content descriptions -->
     <string name="cd_new_list">Nova lista</string>
     <string name="cd_refresh">Atualizar</string>
+    <string name="cd_previous_list">Lista anterior</string>
+    <string name="cd_next_list">Próxima lista</string>
+    <string name="cd_show_list">Mostrar %1$s</string>
     <string name="cd_settings">Configurações</string>
     <string name="cd_add_item">Adicionar item</string>
     <string name="cd_delete_list">Excluir lista</string>
@@ -138,6 +141,9 @@
     <string name="section_layout">Layout</string>
     <string name="settings_compact_mode">Modo compacto</string>
     <string name="settings_compact_desc">Menos espaçamento para widgets menores</string>
+    <string name="settings_carousel">Carrossel</string>
+    <string name="settings_carousel_desc">Mostrar uma lista por vez e alternar com setas ou pontos</string>
+    <string name="settings_carousel_disabled">Só quando o widget mostra mais de uma lista</string>
 
     <!-- List Editor -->
     <string name="label_title_field">Título</string>

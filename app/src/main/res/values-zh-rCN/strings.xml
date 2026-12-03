@@ -62,6 +62,9 @@
     <!-- Content descriptions -->
     <string name="cd_new_list">新建列表</string>
     <string name="cd_refresh">刷新</string>
+    <string name="cd_previous_list">上一个列表</string>
+    <string name="cd_next_list">下一个列表</string>
+    <string name="cd_show_list">显示 %1$s</string>
     <string name="cd_settings">设置</string>
     <string name="cd_add_item">添加项目</string>
     <string name="cd_delete_list">删除列表</string>
@@ -136,6 +139,9 @@
     <string name="section_layout">布局</string>
     <string name="settings_compact_mode">紧凑模式</string>
     <string name="settings_compact_desc">减少小组件的内边距</string>
+    <string name="settings_carousel">轮播</string>
+    <string name="settings_carousel_desc">一次显示一个列表，用箭头或圆点切换</string>
+    <string name="settings_carousel_disabled">仅当小组件显示多个列表时可用</string>
 
     <!-- List Editor -->
     <string name="label_title_field">标题</string>

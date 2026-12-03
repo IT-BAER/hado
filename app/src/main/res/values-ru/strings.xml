@@ -62,6 +62,9 @@
     <!-- Content descriptions -->
     <string name="cd_new_list">Новый список</string>
     <string name="cd_refresh">Обновить</string>
+    <string name="cd_previous_list">Предыдущий список</string>
+    <string name="cd_next_list">Следующий список</string>
+    <string name="cd_show_list">Показать %1$s</string>
     <string name="cd_settings">Настройки</string>
     <string name="cd_add_item">Добавить элемент</string>
     <string name="cd_delete_list">Удалить список</string>
@@ -138,6 +141,9 @@
     <string name="section_layout">Макет</string>
     <string name="settings_compact_mode">Компактный режим</string>
     <string name="settings_compact_desc">Меньше отступов для малых виджетов</string>
+    <string name="settings_carousel">Карусель</string>
+    <string name="settings_carousel_desc">Показывать по одному списку и переключать стрелками или точками</string>
+    <string name="settings_carousel_disabled">Только если виджет показывает больше одного списка</string>
 
     <!-- List Editor -->
     <string name="label_title_field">Заголовок</string>

@@ -28,7 +28,8 @@ data class WidgetSettings(
     val customTitle: String = "", // blank = app name
     val accountId: String? = null, // HA server; null = primary server (widgets from before multi-server)
     val hideSingleListName: Boolean = false, // only applies when exactly one list is shown
-    val showWidgetMic: Boolean = false
+    val showWidgetMic: Boolean = false,
+    val carouselMode: Boolean = false // one list at a time with a page switcher; only applies when more than one list is shown
 ) {
     enum class FontSize(@StringRes val labelResId: Int, val titleSp: Float, val itemSp: Float, val headerSp: Float) {
         SMALL(R.string.font_small, 15f, 14f, 12f),
@@ -65,6 +66,7 @@ object WidgetSettingsManager {
     private const val KEY_ACCOUNT_ID = "account_id_"
     private const val KEY_HIDE_SINGLE_LIST_NAME = "hide_single_list_name_"
     private const val KEY_SHOW_WIDGET_MIC = "show_widget_mic_"
+    private const val KEY_CAROUSEL_MODE = "carousel_mode_"
     private const val LEGACY_GLOBAL_REFRESH_INTERVAL = "refresh_interval"
 
     private fun prefs(context: Context) =
@@ -126,7 +128,8 @@ object WidgetSettingsManager {
             customTitle = p.getString("$KEY_CUSTOM_TITLE$appWidgetId", "") ?: "",
             accountId = p.getString("$KEY_ACCOUNT_ID$appWidgetId", null),
             hideSingleListName = p.getBoolean("$KEY_HIDE_SINGLE_LIST_NAME$appWidgetId", false),
-            showWidgetMic = p.getBoolean("$KEY_SHOW_WIDGET_MIC$appWidgetId", false)
+            showWidgetMic = p.getBoolean("$KEY_SHOW_WIDGET_MIC$appWidgetId", false),
+            carouselMode = p.getBoolean("$KEY_CAROUSEL_MODE$appWidgetId", false)
         )
     }
 
@@ -149,6 +152,7 @@ object WidgetSettingsManager {
             putString("$KEY_ACCOUNT_ID$appWidgetId", settings.accountId)
             putBoolean("$KEY_HIDE_SINGLE_LIST_NAME$appWidgetId", settings.hideSingleListName)
             putBoolean("$KEY_SHOW_WIDGET_MIC$appWidgetId", settings.showWidgetMic)
+            putBoolean("$KEY_CAROUSEL_MODE$appWidgetId", settings.carouselMode)
             apply()
         }
     }
@@ -180,6 +184,7 @@ object WidgetSettingsManager {
             remove("$KEY_ACCOUNT_ID$appWidgetId")
             remove("$KEY_HIDE_SINGLE_LIST_NAME$appWidgetId")
             remove("$KEY_SHOW_WIDGET_MIC$appWidgetId")
+            remove("$KEY_CAROUSEL_MODE$appWidgetId")
             apply()
         }
     }

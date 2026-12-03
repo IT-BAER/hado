@@ -69,6 +69,9 @@
     <!-- Content descriptions -->
     <string name="cd_new_list">New list</string>
     <string name="cd_refresh">Refresh</string>
+    <string name="cd_previous_list">Previous list</string>
+    <string name="cd_next_list">Next list</string>
+    <string name="cd_show_list">Show %1$s</string>
     <string name="cd_settings">Settings</string>
     <string name="cd_add_item">Add item</string>
     <string name="cd_delete_list">Delete list</string>
@@ -167,6 +170,9 @@
     <string name="section_layout">Layout</string>
     <string name="settings_compact_mode">Compact mode</string>
     <string name="settings_compact_desc">Reduce padding for smaller widgets</string>
+    <string name="settings_carousel">Carousel</string>
+    <string name="settings_carousel_desc">One list at a time, switch with arrows or dots</string>
+    <string name="settings_carousel_disabled">Only when the widget shows more than one list</string>
 
     <!-- List Editor (AddItemActivity) -->
     <string name="label_title_field">Title</string>

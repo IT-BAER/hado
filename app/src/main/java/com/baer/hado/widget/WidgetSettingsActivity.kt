@@ -132,6 +132,7 @@ private fun WidgetSettingsScreen(
     var customTitle by remember { mutableStateOf(existingSettings.customTitle) }
     var hideSingleListName by remember { mutableStateOf(existingSettings.hideSingleListName) }
     var showWidgetMic by remember { mutableStateOf(existingSettings.showWidgetMic) }
+    var carouselMode by remember { mutableStateOf(existingSettings.carouselMode) }
     var accountId by remember {
         mutableStateOf(
             // New widgets and widgets whose server was removed start on the app's active server.
@@ -158,7 +159,8 @@ private fun WidgetSettingsScreen(
         customTitle = customTitle,
         accountId = accountId,
         hideSingleListName = hideSingleListName,
-        showWidgetMic = showWidgetMic
+        showWidgetMic = showWidgetMic,
+        carouselMode = carouselMode
     )
 
     // Back gesture/button saves settings instead of discarding
@@ -183,6 +185,13 @@ private fun WidgetSettingsScreen(
             fetched.sortedBy { orderMap[it.first] ?: Int.MAX_VALUE }
         }
         isLoading = false
+    }
+
+    // How many lists the widget will show: all of them unless a selection narrows it down.
+    val shownListCount = if (selectedListIds.isEmpty()) {
+        availableLists.size
+    } else {
+        availableLists.count { it.first in selectedListIds }
     }
 
     Scaffold(
@@ -600,11 +609,6 @@ private fun WidgetSettingsScreen(
                 HorizontalDivider()
 
                 // Only takes effect when exactly one list is shown.
-                val shownListCount = if (selectedListIds.isEmpty()) {
-                    availableLists.size
-                } else {
-                    availableLists.count { it.first in selectedListIds }
-                }
                 val hideNameEnabled = shownListCount == 1
                 Row(
                     modifier = Modifier
@@ -693,6 +697,41 @@ private fun WidgetSettingsScreen(
 
             // --- Compact mode ---
             SettingsSection(title = stringResource(R.string.section_layout)) {
+                // Paging needs at least two lists to page between.
+                val carouselEnabled = shownListCount > 1
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(enabled = carouselEnabled) { carouselMode = !carouselMode }
+                        .padding(horizontal = 8.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.settings_carousel),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = if (carouselEnabled) Color.Unspecified
+                            else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                        )
+                        Text(
+                            text = stringResource(
+                                if (carouselEnabled) R.string.settings_carousel_desc
+                                else R.string.settings_carousel_disabled
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = carouselMode,
+                        onCheckedChange = { carouselMode = it },
+                        enabled = carouselEnabled
+                    )
+                }
+
+                HorizontalDivider()
+
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()

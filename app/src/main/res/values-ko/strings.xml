@@ -62,6 +62,9 @@
     <!-- Content descriptions -->
     <string name="cd_new_list">새 목록</string>
     <string name="cd_refresh">새로고침</string>
+    <string name="cd_previous_list">이전 목록</string>
+    <string name="cd_next_list">다음 목록</string>
+    <string name="cd_show_list">%1$s 표시</string>
     <string name="cd_settings">설정</string>
     <string name="cd_add_item">항목 추가</string>
     <string name="cd_delete_list">목록 삭제</string>
@@ -138,6 +141,9 @@
     <string name="section_layout">레이아웃</string>
     <string name="settings_compact_mode">컴팩트 모드</string>
     <string name="settings_compact_desc">작은 위젯을 위한 패딩 축소</string>
+    <string name="settings_carousel">캐러셀</string>
+    <string name="settings_carousel_desc">목록을 하나씩 표시하고 화살표나 점으로 전환합니다</string>
+    <string name="settings_carousel_disabled">위젯에 목록이 둘 이상일 때만</string>
 
     <!-- List Editor -->
     <string name="label_title_field">제목</string>
