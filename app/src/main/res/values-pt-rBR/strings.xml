@@ -62,6 +62,9 @@
     <!-- Content descriptions -->
     <string name="cd_new_list">Nova lista</string>
     <string name="cd_refresh">Atualizar</string>
+    <string name="cd_previous_list">Lista anterior</string>
+    <string name="cd_next_list">Próxima lista</string>
+    <string name="cd_show_list">Mostrar %1$s</string>
     <string name="cd_settings">Configurações</string>
     <string name="cd_add_item">Adicionar item</string>
     <string name="cd_delete_list">Excluir lista</string>
@@ -117,6 +120,9 @@
     <string name="section_appearance">Aparência</string>
     <string name="settings_show_title">Mostrar título do widget</string>
     <string name="settings_show_title_desc">Exibir o ícone e a barra de título do HAdo</string>
+    <string name="settings_corner_refresh">Botão de atualizar no canto</string>
+    <string name="settings_corner_refresh_desc">Mostrar um pequeno botão de atualizar no canto inferior direito</string>
+    <string name="settings_corner_refresh_disabled">Só quando o título do widget está oculto</string>
     <string name="settings_hide_single_list_name">Ocultar nome da lista</string>
     <string name="settings_hide_single_list_name_desc">Ocultar o cabeçalho quando o widget mostra só uma lista</string>
     <string name="settings_hide_single_list_name_disabled">Só quando o widget mostra uma lista</string>
@@ -135,6 +141,9 @@
     <string name="section_layout">Layout</string>
     <string name="settings_compact_mode">Modo compacto</string>
     <string name="settings_compact_desc">Menos espaçamento para widgets menores</string>
+    <string name="settings_carousel">Carrossel</string>
+    <string name="settings_carousel_desc">Mostrar uma lista por vez e alternar com setas ou pontos</string>
+    <string name="settings_carousel_disabled">Só quando o widget mostra mais de uma lista</string>
 
     <!-- List Editor -->
     <string name="label_title_field">Título</string>
