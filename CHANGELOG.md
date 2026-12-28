@@ -5,6 +5,26 @@ All notable changes to HAdo will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.2] - 2026-12-28
+
+### Added
+- Carousel for widgets with several lists: one list at a time, switch with arrows or dots (Widget settings > Layout) (thanks @heit88)
+- Corner refresh button for widgets without a title bar (Widget settings > Appearance) (thanks @heit88)
+
+### Fixed
+- The app no longer freezes when you scroll while the widget is updating
+- Location reminder blueprint: tapping the notification opens the list in HAdo; re-import the blueprint to get it (thanks @chelming)
+- Widget items no longer stay locked if Android ends the app while a tick is sent
+- Location reminder blueprint: a selected Home zone now also works when your Home Assistant location has another name
+- The widget no longer falls back to an older state when two updates overlap
+- "Hide list name" in the widget settings can be changed while Home Assistant is unreachable
+- Settings: lists can be moved with TalkBack, and the page scrolls while you drag a list
+- Home says so when all lists are hidden, instead of telling you to create one
+
+### Changed
+- Settings section "List Icons" is now called "Lists"
+- Fewer background refreshes: a change in the app only refreshes the widgets of that server
+
 ## [1.4.1] - 2026-11-20
 
 ### Fixed
