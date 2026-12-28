@@ -1,5 +1,6 @@
 package com.baer.hado.widget
 
+import android.annotation.SuppressLint
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.os.Bundle
@@ -24,7 +25,9 @@ class TodoWidgetReceiver : GlanceAppWidgetReceiver() {
      * Glance's own handler only re-renders for SizeMode.Exact/Responsive, so a resize never reaches this
      * SizeMode.Single widget. Store the new width in the widget state and redraw, so layout that depends on
      * the width (the carousel pager) fits. Going through the state also makes Glance's own session redraw.
+     * Skips super on purpose: it calls goAsync() too, and only the first call per broadcast gets a result.
      */
+    @SuppressLint("MissingSuperCall")
     override fun onAppWidgetOptionsChanged(
         context: Context,
         appWidgetManager: AppWidgetManager,
