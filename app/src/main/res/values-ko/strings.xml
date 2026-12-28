@@ -62,6 +62,9 @@
     <!-- Content descriptions -->
     <string name="cd_new_list">새 목록</string>
     <string name="cd_refresh">새로고침</string>
+    <string name="cd_previous_list">이전 목록</string>
+    <string name="cd_next_list">다음 목록</string>
+    <string name="cd_show_list">%1$s 표시</string>
     <string name="cd_settings">설정</string>
     <string name="cd_add_item">항목 추가</string>
     <string name="cd_delete_list">목록 삭제</string>
@@ -117,6 +120,9 @@
     <string name="section_appearance">모양</string>
     <string name="settings_show_title">위젯 제목 표시</string>
     <string name="settings_show_title_desc">HAdo 아이콘 및 제목 표시줄 표시</string>
+    <string name="settings_corner_refresh">모서리 새로고침 버튼</string>
+    <string name="settings_corner_refresh_desc">오른쪽 아래 모서리에 작은 새로고침 버튼 표시</string>
+    <string name="settings_corner_refresh_disabled">위젯 제목을 숨긴 경우에만</string>
     <string name="settings_hide_single_list_name">목록 이름 숨기기</string>
     <string name="settings_hide_single_list_name_desc">위젯에 목록이 하나만 표시될 때 목록 머리글 숨기기</string>
     <string name="settings_hide_single_list_name_disabled">위젯에 목록이 하나일 때만</string>
@@ -135,6 +141,9 @@
     <string name="section_layout">레이아웃</string>
     <string name="settings_compact_mode">컴팩트 모드</string>
     <string name="settings_compact_desc">작은 위젯을 위한 패딩 축소</string>
+    <string name="settings_carousel">캐러셀</string>
+    <string name="settings_carousel_desc">목록을 하나씩 표시하고 화살표나 점으로 전환합니다</string>
+    <string name="settings_carousel_disabled">위젯에 목록이 둘 이상일 때만</string>
 
     <!-- List Editor -->
     <string name="label_title_field">제목</string>

@@ -62,6 +62,9 @@
     <!-- Content descriptions -->
     <string name="cd_new_list">新しいリスト</string>
     <string name="cd_refresh">更新</string>
+    <string name="cd_previous_list">前のリスト</string>
+    <string name="cd_next_list">次のリスト</string>
+    <string name="cd_show_list">%1$s を表示</string>
     <string name="cd_settings">設定</string>
     <string name="cd_add_item">アイテムを追加</string>
     <string name="cd_delete_list">リストを削除</string>
@@ -117,6 +120,9 @@
     <string name="section_appearance">外観</string>
     <string name="settings_show_title">ウィジェットタイトルを表示</string>
     <string name="settings_show_title_desc">HADoアイコンとタイトルバーを表示</string>
+    <string name="settings_corner_refresh">角の更新ボタン</string>
+    <string name="settings_corner_refresh_desc">右下の角に小さな更新ボタンを表示</string>
+    <string name="settings_corner_refresh_disabled">ウィジェットタイトルを非表示にしている場合のみ</string>
     <string name="settings_hide_single_list_name">リスト名を非表示</string>
     <string name="settings_hide_single_list_name_desc">ウィジェットにリストが1つだけの場合、リストの見出しを非表示にします</string>
     <string name="settings_hide_single_list_name_disabled">ウィジェットにリストが1つの場合のみ</string>
@@ -135,6 +141,9 @@
     <string name="section_layout">レイアウト</string>
     <string name="settings_compact_mode">コンパクトモード</string>
     <string name="settings_compact_desc">小さいウィジェット用にパディングを削減</string>
+    <string name="settings_carousel">カルーセル</string>
+    <string name="settings_carousel_desc">リストを1つずつ表示し、矢印またはドットで切り替えます</string>
+    <string name="settings_carousel_disabled">ウィジェットに複数のリストが表示される場合のみ</string>
 
     <!-- List Editor -->
     <string name="label_title_field">タイトル</string>

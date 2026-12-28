@@ -21,13 +21,15 @@ data class WidgetSettings(
     val compactMode: Boolean = false,
     val checkboxOnly: Boolean = false,  // true = only checkbox toggles, false = entire row toggles
     val showTitle: Boolean = true,  // show HAdo icon + title bar
+    val showCornerRefresh: Boolean = false, // floating refresh button, only used while the title bar is hidden
     val showListIcons: Boolean = true,
     val autoFocusOnOpen: Boolean = false,
     val listOrder: List<String> = emptyList(), // entity IDs in display order
     val customTitle: String = "", // blank = app name
     val accountId: String? = null, // HA server; null = primary server (widgets from before multi-server)
     val hideSingleListName: Boolean = false, // only applies when exactly one list is shown
-    val showWidgetMic: Boolean = false
+    val showWidgetMic: Boolean = false,
+    val carouselMode: Boolean = false // one list at a time with a page switcher; only applies when more than one list is shown
 ) {
     enum class FontSize(@StringRes val labelResId: Int, val titleSp: Float, val itemSp: Float, val headerSp: Float) {
         SMALL(R.string.font_small, 15f, 14f, 12f),
@@ -56,6 +58,7 @@ object WidgetSettingsManager {
     private const val KEY_COMPACT_MODE = "compact_mode_"
     private const val KEY_CHECKBOX_ONLY = "checkbox_only_"
     private const val KEY_SHOW_TITLE = "show_title_"
+    private const val KEY_SHOW_CORNER_REFRESH = "show_corner_refresh_"
     private const val KEY_SHOW_LIST_ICONS = "show_list_icons_"
     private const val KEY_AUTO_FOCUS_ON_OPEN = "auto_focus_on_open_"
     private const val KEY_LIST_ORDER = "list_order_json_"
@@ -63,6 +66,7 @@ object WidgetSettingsManager {
     private const val KEY_ACCOUNT_ID = "account_id_"
     private const val KEY_HIDE_SINGLE_LIST_NAME = "hide_single_list_name_"
     private const val KEY_SHOW_WIDGET_MIC = "show_widget_mic_"
+    private const val KEY_CAROUSEL_MODE = "carousel_mode_"
     private const val LEGACY_GLOBAL_REFRESH_INTERVAL = "refresh_interval"
 
     private fun prefs(context: Context) =
@@ -113,6 +117,7 @@ object WidgetSettingsManager {
             compactMode = p.getBoolean("$KEY_COMPACT_MODE$appWidgetId", false),
             checkboxOnly = p.getBoolean("$KEY_CHECKBOX_ONLY$appWidgetId", false),
             showTitle = p.getBoolean("$KEY_SHOW_TITLE$appWidgetId", true),
+            showCornerRefresh = p.getBoolean("$KEY_SHOW_CORNER_REFRESH$appWidgetId", false),
             showListIcons = p.getBoolean("$KEY_SHOW_LIST_ICONS$appWidgetId", true),
             autoFocusOnOpen = p.getBoolean("$KEY_AUTO_FOCUS_ON_OPEN$appWidgetId", false),
             listOrder = try {
@@ -123,7 +128,8 @@ object WidgetSettingsManager {
             customTitle = p.getString("$KEY_CUSTOM_TITLE$appWidgetId", "") ?: "",
             accountId = p.getString("$KEY_ACCOUNT_ID$appWidgetId", null),
             hideSingleListName = p.getBoolean("$KEY_HIDE_SINGLE_LIST_NAME$appWidgetId", false),
-            showWidgetMic = p.getBoolean("$KEY_SHOW_WIDGET_MIC$appWidgetId", false)
+            showWidgetMic = p.getBoolean("$KEY_SHOW_WIDGET_MIC$appWidgetId", false),
+            carouselMode = p.getBoolean("$KEY_CAROUSEL_MODE$appWidgetId", false)
         )
     }
 
@@ -138,6 +144,7 @@ object WidgetSettingsManager {
             putBoolean("$KEY_COMPACT_MODE$appWidgetId", settings.compactMode)
             putBoolean("$KEY_CHECKBOX_ONLY$appWidgetId", settings.checkboxOnly)
             putBoolean("$KEY_SHOW_TITLE$appWidgetId", settings.showTitle)
+            putBoolean("$KEY_SHOW_CORNER_REFRESH$appWidgetId", settings.showCornerRefresh)
             putBoolean("$KEY_SHOW_LIST_ICONS$appWidgetId", settings.showListIcons)
             putBoolean("$KEY_AUTO_FOCUS_ON_OPEN$appWidgetId", settings.autoFocusOnOpen)
             putString("$KEY_LIST_ORDER$appWidgetId", Gson().toJson(settings.listOrder))
@@ -145,6 +152,7 @@ object WidgetSettingsManager {
             putString("$KEY_ACCOUNT_ID$appWidgetId", settings.accountId)
             putBoolean("$KEY_HIDE_SINGLE_LIST_NAME$appWidgetId", settings.hideSingleListName)
             putBoolean("$KEY_SHOW_WIDGET_MIC$appWidgetId", settings.showWidgetMic)
+            putBoolean("$KEY_CAROUSEL_MODE$appWidgetId", settings.carouselMode)
             apply()
         }
     }
@@ -168,6 +176,7 @@ object WidgetSettingsManager {
             remove("$KEY_COMPACT_MODE$appWidgetId")
             remove("$KEY_CHECKBOX_ONLY$appWidgetId")
             remove("$KEY_SHOW_TITLE$appWidgetId")
+            remove("$KEY_SHOW_CORNER_REFRESH$appWidgetId")
             remove("$KEY_SHOW_LIST_ICONS$appWidgetId")
             remove("$KEY_AUTO_FOCUS_ON_OPEN$appWidgetId")
             remove("$KEY_LIST_ORDER$appWidgetId")
@@ -175,6 +184,7 @@ object WidgetSettingsManager {
             remove("$KEY_ACCOUNT_ID$appWidgetId")
             remove("$KEY_HIDE_SINGLE_LIST_NAME$appWidgetId")
             remove("$KEY_SHOW_WIDGET_MIC$appWidgetId")
+            remove("$KEY_CAROUSEL_MODE$appWidgetId")
             apply()
         }
     }

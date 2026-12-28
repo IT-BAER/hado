@@ -253,6 +253,25 @@ class RefreshAction : ActionCallback {
     }
 }
 
+/** Carousel widgets: remembers which list page is showing and redraws at once. */
+class SelectListAction : ActionCallback {
+    override suspend fun onAction(
+        context: Context,
+        glanceId: GlanceId,
+        parameters: ActionParameters
+    ) {
+        val entityId = parameters[PARAM_ENTITY_ID] ?: return
+        updateAppWidgetState(context, glanceId) { prefs ->
+            prefs[TodoWidgetKeys.CURRENT_LIST_KEY] = entityId
+        }
+        TodoWidget().publish(context, glanceId)
+    }
+
+    companion object {
+        val PARAM_ENTITY_ID = ActionParameters.Key<String>("select_list_entity_id")
+    }
+}
+
 class ViewItemAction : ActionCallback {
     override suspend fun onAction(
         context: Context,

@@ -16,6 +16,7 @@ Privacy-first Android home screen widget for your Home Assistant to-do lists.
 
 - **Home screen widget**: view and manage your to-do lists directly from your home screen
 - **Multi-list support**: display multiple to-do lists in a single widget
+- **Carousel mode**: show one list at a time and page through them with arrows or dots
 - **Quick add**: add items from the widget or the full-screen editor
 - **Drag to reorder**: reorder items with drag handles (requires local_todo or similar)
 - **Due dates & times**: set due dates with overdue highlighting

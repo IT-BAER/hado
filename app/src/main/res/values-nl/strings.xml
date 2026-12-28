@@ -62,6 +62,9 @@
     <!-- Content descriptions -->
     <string name="cd_new_list">Nieuwe lijst</string>
     <string name="cd_refresh">Vernieuwen</string>
+    <string name="cd_previous_list">Vorige lijst</string>
+    <string name="cd_next_list">Volgende lijst</string>
+    <string name="cd_show_list">%1$s tonen</string>
     <string name="cd_settings">Instellingen</string>
     <string name="cd_add_item">Item toevoegen</string>
     <string name="cd_delete_list">Lijst verwijderen</string>
@@ -115,6 +118,9 @@
     <string name="settings_auto_focus_on_open_desc">Automatisch het nieuwe-itemveld focussen bij het openen van een lijst</string>    <string name="section_appearance">Uiterlijk</string>
     <string name="settings_show_title">Widgettitel tonen</string>
     <string name="settings_show_title_desc">HAdo-pictogram en titelbalk weergeven</string>
+    <string name="settings_corner_refresh">Vernieuwknop in de hoek</string>
+    <string name="settings_corner_refresh_desc">Toon een kleine vernieuwknop in de rechteronderhoek</string>
+    <string name="settings_corner_refresh_disabled">Alleen als de widgettitel verborgen is</string>
     <string name="settings_hide_single_list_name">Lijstnaam verbergen</string>
     <string name="settings_hide_single_list_name_desc">Lijstkop verbergen als de widget maar één lijst toont</string>
     <string name="settings_hide_single_list_name_disabled">Alleen als de widget één lijst toont</string>
@@ -133,6 +139,9 @@
     <string name="section_layout">Indeling</string>
     <string name="settings_compact_mode">Compacte modus</string>
     <string name="settings_compact_desc">Minder ruimte voor kleinere widgets</string>
+    <string name="settings_carousel">Carrousel</string>
+    <string name="settings_carousel_desc">Toon één lijst tegelijk en wissel met pijlen of stippen</string>
+    <string name="settings_carousel_disabled">Alleen als de widget meer dan één lijst toont</string>
 
     <!-- List Editor -->
     <string name="label_title_field">Titel</string>
