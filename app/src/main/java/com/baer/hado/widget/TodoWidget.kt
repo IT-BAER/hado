@@ -9,10 +9,12 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
@@ -31,6 +33,8 @@ import androidx.glance.appwidget.lazy.items
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
 import androidx.glance.LocalContext
+import androidx.glance.LocalGlanceId
+import androidx.glance.LocalSize
 import androidx.glance.action.Action
 import androidx.glance.currentState
 import androidx.glance.Image
@@ -47,6 +51,7 @@ import androidx.glance.layout.size
 import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
+import androidx.glance.text.TextAlign
 import androidx.glance.text.TextDecoration
 import androidx.glance.text.TextStyle
 import com.baer.hado.R
@@ -156,6 +161,9 @@ class TodoWidget : GlanceAppWidget() {
             0
         }
         val visibleLists = if (carouselActive) listOf(lists[pageIndex]) else lists
+        // Without the title bar nothing sits above the first header. Only tighten it for the new options,
+        // so widgets that use neither keep their current look.
+        val tightFirstHeader = !settings.showTitle && (showCornerRefresh || carouselActive)
 
         val outerPadding = if (settings.compactMode) 6.dp else 12.dp
         val headerBottomPad = if (settings.compactMode) 4.dp else 8.dp
@@ -276,7 +284,7 @@ class TodoWidget : GlanceAppWidget() {
                         LazyColumn(modifier = GlanceModifier.fillMaxSize()) {
                             items(rows, itemId = { it.stableId }) { row ->
                                 when (row) {
-                                    is WidgetRow.Header -> ListHeader(row.entityId, row.name, row.iconType, row.iconValue, row.supportedFeatures, row.isFirstHeader, settings, anyListHasIcon, appWidgetId, showMic)
+                                    is WidgetRow.Header -> ListHeader(row.entityId, row.name, row.iconType, row.iconValue, row.supportedFeatures, row.isFirstHeader, tightFirstHeader, settings, anyListHasIcon, appWidgetId, showMic)
                                     is WidgetRow.Item -> TodoItemRow(row.item, row.entityId, row.listName, row.supportedFeatures, settings, pendingToggleIds.contains(pendingToggleKey(row.entityId, row.item.uid)), appWidgetId)
                                     is WidgetRow.EmptyHint -> EmptyHintRow(settings)
                                     is WidgetRow.AddRow -> AddRow(lists.first(), settings, appWidgetId, showMic)
@@ -301,7 +309,7 @@ class TodoWidget : GlanceAppWidget() {
             }
 
             if (carouselActive) {
-                CarouselPager(lists, pageIndex, settings, centerAroundCornerButton = showCornerRefresh)
+                CarouselPager(lists, pageIndex, settings, besideCornerButton = showCornerRefresh, widgetWidth = widgetWidth())
             }
             if (showCornerRefresh) {
                 CornerRefreshButton(settings)
@@ -310,10 +318,9 @@ class TodoWidget : GlanceAppWidget() {
     }
 
     @Composable
-    private fun ListHeader(entityId: String, name: String, iconType: String?, iconValue: String?, supportedFeatures: Int?, isFirstHeader: Boolean, settings: WidgetSettings, anyListHasIcon: Boolean, appWidgetId: String, showMic: Boolean) {
+    private fun ListHeader(entityId: String, name: String, iconType: String?, iconValue: String?, supportedFeatures: Int?, isFirstHeader: Boolean, tightFirstHeader: Boolean, settings: WidgetSettings, anyListHasIcon: Boolean, appWidgetId: String, showMic: Boolean) {
         val topPad = when {
-            // Nothing sits above the first header when the title bar is hidden, so don't leave a gap for it.
-            isFirstHeader && !settings.showTitle -> if (settings.compactMode) 2.dp else 4.dp
+            isFirstHeader && tightFirstHeader -> if (settings.compactMode) 2.dp else 4.dp
             settings.compactMode && isFirstHeader -> 10.dp
             settings.compactMode -> 6.dp
             isFirstHeader -> 16.dp
@@ -443,19 +450,39 @@ class TodoWidget : GlanceAppWidget() {
     /**
      * Page switcher for carousel widgets, floating at the bottom: previous arrow, a dot per list and
      * next arrow. Home screen widgets can't swipe, so paging is by tap; the arrows wrap around.
-     * With more lists than fit as dots it falls back to a "2/7" counter.
+     * The middle shows dots when they fit the widget's width, else a "2/7" counter, else nothing.
+     * It stays centred, keeping clear of the corner refresh button; on widgets too narrow for that it
+     * moves left just far enough to clear the button.
      */
     @Composable
-    private fun CarouselPager(lists: List<WidgetListData>, pageIndex: Int, settings: WidgetSettings, centerAroundCornerButton: Boolean) {
+    private fun CarouselPager(lists: List<WidgetListData>, pageIndex: Int, settings: WidgetSettings, besideCornerButton: Boolean, widgetWidth: Dp) {
         val context = LocalContext.current
         val inset = if (settings.compactMode) 4.dp else 8.dp
-        // Equal room on both sides keeps the pill centred while the corner refresh button sits at the right.
-        val side = if (centerAroundCornerButton) CORNER_BUTTON_SPACE else inset
+        val endRoom = if (besideCornerButton) CORNER_BUTTON_SPACE else inset
+        val room = widgetWidth - inset - endRoom
+        val showDots = lists.size <= MAX_PAGER_DOTS && PAGER_ARROW_WIDTH * 2 + PAGER_DOT_WIDTH * lists.size <= room
+        val showCounter = !showDots && PAGER_ARROW_WIDTH * 2 + PAGER_COUNTER_WIDTH <= room
+        // On the narrowest widgets even the arrows get squeezed, down to a still tappable width.
+        val arrowWidth = if (showDots || showCounter) PAGER_ARROW_WIDTH
+        else (room / 2).coerceIn(PAGER_MIN_ARROW_WIDTH, PAGER_ARROW_WIDTH)
+        val pagerWidth = arrowWidth * 2 + when {
+            showDots -> PAGER_DOT_WIDTH * lists.size
+            showCounter -> PAGER_COUNTER_WIDTH
+            else -> 0.dp
+        }
+        // Centred between equal margins that clear the corner button, which also keeps it centred in landscape.
+        // When that doesn't fit, start it where it ends just before the button, as near the centre as it gets.
+        val centred = pagerWidth <= widgetWidth - endRoom * 2
+        val start = ((widgetWidth - pagerWidth) / 2).coerceAtMost(widgetWidth - endRoom - pagerWidth).coerceAtLeast(inset)
         val previous = lists[(pageIndex - 1 + lists.size) % lists.size]
         val next = lists[(pageIndex + 1) % lists.size]
         Box(
-            modifier = GlanceModifier.fillMaxSize().padding(start = side, end = side, bottom = inset),
-            contentAlignment = Alignment.BottomCenter
+            modifier = GlanceModifier.fillMaxSize().padding(
+                start = if (centred) endRoom else start,
+                end = if (centred) endRoom else 0.dp,
+                bottom = inset
+            ),
+            contentAlignment = if (centred) Alignment.BottomCenter else Alignment.BottomStart
         ) {
             Row(
                 modifier = GlanceModifier
@@ -464,32 +491,34 @@ class TodoWidget : GlanceAppWidget() {
                     .background(colorProvider = GlanceTheme.colors.secondaryContainer),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                PagerArrow(R.drawable.ic_widget_chevron_left, context.getString(R.string.cd_previous_list), previous.entityId)
-                if (lists.size <= MAX_PAGER_DOTS) {
+                PagerArrow(R.drawable.ic_widget_chevron_left, context.getString(R.string.cd_previous_list), previous.entityId, arrowWidth)
+                if (showDots) {
                     lists.forEachIndexed { index, list ->
                         PagerDot(list, active = index == pageIndex)
                     }
-                } else {
+                } else if (showCounter) {
                     Text(
                         text = "${pageIndex + 1}/${lists.size}",
                         style = TextStyle(
                             fontWeight = FontWeight.Medium,
                             fontSize = 13.sp,
-                            color = GlanceTheme.colors.onSecondaryContainer
+                            color = GlanceTheme.colors.onSecondaryContainer,
+                            textAlign = TextAlign.Center
                         ),
-                        maxLines = 1
+                        maxLines = 1,
+                        modifier = GlanceModifier.width(PAGER_COUNTER_WIDTH)
                     )
                 }
-                PagerArrow(R.drawable.ic_widget_chevron_right, context.getString(R.string.cd_next_list), next.entityId)
+                PagerArrow(R.drawable.ic_widget_chevron_right, context.getString(R.string.cd_next_list), next.entityId, arrowWidth)
             }
         }
     }
 
     @Composable
-    private fun PagerArrow(@DrawableRes icon: Int, description: String, targetEntityId: String) {
+    private fun PagerArrow(@DrawableRes icon: Int, description: String, targetEntityId: String, width: Dp) {
         Box(
             modifier = GlanceModifier
-                .size(width = 32.dp, height = CORNER_BUTTON_SIZE)
+                .size(width = width, height = CORNER_BUTTON_SIZE)
                 .clickable(selectListAction(targetEntityId)),
             contentAlignment = Alignment.Center
         ) {
@@ -506,7 +535,7 @@ class TodoWidget : GlanceAppWidget() {
     private fun PagerDot(list: WidgetListData, active: Boolean) {
         Box(
             modifier = GlanceModifier
-                .size(width = 18.dp, height = CORNER_BUTTON_SIZE)
+                .size(width = PAGER_DOT_WIDTH, height = CORNER_BUTTON_SIZE)
                 .clickable(selectListAction(list.entityId)),
             contentAlignment = Alignment.Center
         ) {
@@ -519,6 +548,26 @@ class TodoWidget : GlanceAppWidget() {
                 )
             )
         }
+    }
+
+    /**
+     * The widget's portrait width, its narrowest. Read from AppWidgetManager on every composition rather than
+     * from LocalAppWidgetOptions, which in SizeMode.Single keeps the options Glance started with; a resize
+     * triggers that composition through TodoWidgetKeys.MIN_WIDTH_KEY.
+     * Before the launcher reports a size, fall back to the minimum size from the widget info.
+     */
+    @Composable
+    private fun widgetWidth(): Dp {
+        val context = LocalContext.current
+        val glanceId = LocalGlanceId.current
+        val minWidth = try {
+            val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(glanceId)
+            AppWidgetManager.getInstance(context).getAppWidgetOptions(appWidgetId)
+                .getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
+        } catch (_: Exception) {
+            0
+        }
+        return if (minWidth > 0) minWidth.dp else LocalSize.current.width
     }
 
     private fun selectListAction(entityId: String): Action =
@@ -805,6 +854,10 @@ private val CORNER_BUTTON_SIZE = 36.dp
 private val CORNER_BUTTON_SPACE = 48.dp
 // Most lists the carousel pager shows as dots; beyond this it shows a counter. Glance rows hold at most 10 children.
 private const val MAX_PAGER_DOTS = 5
+private val PAGER_ARROW_WIDTH = 32.dp
+private val PAGER_MIN_ARROW_WIDTH = 24.dp
+private val PAGER_DOT_WIDTH = 18.dp
+private val PAGER_COUNTER_WIDTH = 40.dp
 // Glance boxes hold at most 10 children, so carousels beyond 10 lists start sharing page slots.
 private const val MAX_PAGE_SLOTS = 10
 
@@ -816,6 +869,11 @@ object TodoWidgetKeys {
     val SERVER_REMOVED_KEY = booleanPreferencesKey("widget_server_removed")
     /** Entity id of the list page a carousel widget is showing. */
     val CURRENT_LIST_KEY = stringPreferencesKey("widget_current_list")
+    /**
+     * Portrait width in dp the launcher last reported. Written on resize only so that the state changes and
+     * Glance redraws; the layout reads the current width from AppWidgetManager, so a stale value is harmless.
+     */
+    val MIN_WIDTH_KEY = intPreferencesKey("widget_min_width")
 }
 
 fun pendingToggleKey(entityId: String, itemUid: String): String = "$entityId|$itemUid"
