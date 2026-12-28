@@ -26,6 +26,7 @@
     <string name="home_no_items">Nenhum item ainda.\nToque em + para adicionar um!</string>
     <string name="home_no_lists_local">Nenhuma lista ainda.\nToque em + na barra superior para criar uma!</string>
     <string name="home_no_lists_ha">Nenhuma lista de tarefas encontrada.\nCrie uma lista de tarefas no Home Assistant primeiro.</string>
+    <string name="home_all_lists_hidden">Todas as listas estão ocultas.\nMostre-as novamente nas configurações, em Listas.</string>
     <string name="label_todo_list">Lista de tarefas</string>
     <string name="home_choose_list">Escolher lista</string>
     <string name="home_local_mode_support">Armazenado neste dispositivo</string>
@@ -95,8 +96,11 @@
     <string name="section_refresh_interval">Intervalo de atualização</string>
     <string name="refresh_description">Com que frequência o widget busca novos dados do Home Assistant</string>
     <string name="section_list_icons">Ícones das listas</string>
+    <string name="section_lists">Listas</string>
     <string name="label_hide_list">Ocultar</string>
     <string name="cd_reorder_list">Arraste para reordenar</string>
+    <string name="cd_move_list_up">Mover para cima</string>
+    <string name="cd_move_list_down">Mover para baixo</string>
     <string name="section_language">Idioma</string>
     <string name="label_app_language">Idioma do app</string>
     <string name="settings_language_supporting">Mude o idioma do aplicativo imediatamente.</string>

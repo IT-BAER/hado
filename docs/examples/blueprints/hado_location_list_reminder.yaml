@@ -122,14 +122,18 @@ variables:
   min_items: !input min_items
   zone_entities: !input zones
   zone_slugs: >-
-    {{ zone_entities | map('state_attr', 'friendly_name') | map('slugify') | list }}
+    {# In zone.home the person's state is always "home", whatever the zone is called. #}
+    {{ (['home'] if 'zone.home' in zone_entities else [])
+       + (zone_entities | reject('eq', 'zone.home') | map('state_attr', 'friendly_name')
+          | reject('none') | map('slugify') | list) }}
   mapped_lists: !input todo_lists
   zone_groups: !input zone_list_groups
   group_idx: >-
     {% set ns = namespace(to=-1, prev=-1) %}
     {% for g in zone_groups %}
-      {% set slugs = g.zones | map('state_attr', 'friendly_name')
-         | reject('none') | map('slugify') | list %}
+      {% set slugs = (['home'] if 'zone.home' in g.zones else [])
+         + (g.zones | reject('eq', 'zone.home') | map('state_attr', 'friendly_name')
+            | reject('none') | map('slugify') | list) %}
       {% if ns.to < 0 and (trigger.to_state.state | slugify) in slugs %}
         {% set ns.to = loop.index0 %}
       {% endif %}

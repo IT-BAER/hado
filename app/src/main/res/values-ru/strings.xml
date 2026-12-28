@@ -26,6 +26,7 @@
     <string name="home_no_items">Пока нет элементов.\nНажмите +, чтобы добавить!</string>
     <string name="home_no_lists_local">Пока нет списков.\nНажмите + вверху, чтобы создать!</string>
     <string name="home_no_lists_ha">Списки задач не найдены.\nСоздайте список задач в Home Assistant.</string>
+    <string name="home_all_lists_hidden">Все списки скрыты.\nПокажите их снова в настройках, в разделе «Списки».</string>
     <string name="label_todo_list">Список задач</string>
     <string name="home_choose_list">Выберите список</string>
     <string name="home_local_mode_support">Хранится на этом устройстве</string>
@@ -95,8 +96,11 @@
     <string name="section_refresh_interval">Интервал обновления</string>
     <string name="refresh_description">Как часто виджет получает новые данные из Home Assistant</string>
     <string name="section_list_icons">Значки списков</string>
+    <string name="section_lists">Списки</string>
     <string name="label_hide_list">Скрыть</string>
     <string name="cd_reorder_list">Перетащите, чтобы изменить порядок</string>
+    <string name="cd_move_list_up">Переместить вверх</string>
+    <string name="cd_move_list_down">Переместить вниз</string>
     <string name="section_language">Язык</string>
     <string name="label_app_language">Язык приложения</string>
     <string name="settings_language_supporting">Сразу изменить язык приложения.</string>

@@ -26,6 +26,7 @@
     <string name="home_no_items">まだアイテムがありません。\n+をタップして追加！</string>
     <string name="home_no_lists_local">まだリストがありません。\n上部バーの+をタップして作成！</string>
     <string name="home_no_lists_ha">ToDoリストが見つかりません。\nまずHome AssistantでToDoリストを作成してください。</string>
+    <string name="home_all_lists_hidden">すべてのリストが非表示です。\n設定の「リスト」で再表示できます。</string>
     <string name="label_todo_list">ToDoリスト</string>
     <string name="home_choose_list">リストを選択</string>
     <string name="home_local_mode_support">このデバイスに保存</string>
@@ -95,8 +96,11 @@
     <string name="section_refresh_interval">更新間隔</string>
     <string name="refresh_description">ウィジェットがHome Assistantから新しいデータを取得する頻度</string>
     <string name="section_list_icons">リストアイコン</string>
+    <string name="section_lists">リスト</string>
     <string name="label_hide_list">非表示</string>
     <string name="cd_reorder_list">ドラッグして並べ替え</string>
+    <string name="cd_move_list_up">上へ移動</string>
+    <string name="cd_move_list_down">下へ移動</string>
     <string name="section_language">言語</string>
     <string name="label_app_language">アプリの言語</string>
     <string name="settings_language_supporting">アプリの言語をすぐに変更します。</string>

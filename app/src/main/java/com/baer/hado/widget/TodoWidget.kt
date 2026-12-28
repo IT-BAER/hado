@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
@@ -59,7 +60,11 @@ import com.baer.hado.data.local.TokenManager
 import com.baer.hado.data.model.TodoItem
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
+import java.util.UUID
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 
 data class WidgetListData(
     val entityId: String,
@@ -75,12 +80,18 @@ class TodoWidget : GlanceAppWidget() {
     /**
      * Draws [id] from its saved state at once, then lets Glance's session take over. update() alone
      * waits for a WorkManager job, which HyperOS and restricted standby buckets can hold back for hours.
+     * Both paths share Glance's per-widget layout config, so each must always send a full update.
      */
     suspend fun publish(context: Context, id: GlanceId) {
         try {
             val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
             val manager = AppWidgetManager.getInstance(context)
-            manager.updateAppWidget(appWidgetId, compose(context, id, manager.getAppWidgetOptions(appWidgetId)))
+            // One draw at a time: each reads the state inside the lock, so the last one shows the newest.
+            drawLock.withLock {
+                withTimeoutOrNull(DRAW_TIMEOUT_MS) {
+                    manager.updateAppWidget(appWidgetId, compose(context, id, manager.getAppWidgetOptions(appWidgetId)))
+                } ?: Log.w("HAdo", "Direct widget render timed out")
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -101,7 +112,6 @@ class TodoWidget : GlanceAppWidget() {
     private fun WidgetContent() {
         val prefs = currentState<Preferences>()
         val listsJson = prefs[TodoWidgetKeys.ALL_LISTS_KEY] ?: "[]"
-        val pendingToggleJson = prefs[TodoWidgetKeys.PENDING_TOGGLE_IDS_KEY] ?: "[]"
         val settingsJson = prefs[TodoWidgetKeys.SETTINGS_JSON_KEY]
         val appWidgetId = prefs[TodoWidgetKeys.APP_WIDGET_ID_KEY] ?: ""
 
@@ -119,12 +129,7 @@ class TodoWidget : GlanceAppWidget() {
             WidgetSettings()
         }
 
-        val pendingToggleIds = try {
-            val type = object : TypeToken<List<String>>() {}.type
-            Gson().fromJson<List<String>>(pendingToggleJson, type).toSet()
-        } catch (_: Exception) {
-            emptySet()
-        }
+        val pendingToggleIds = TodoWidgetKeys.pendingToggleIds(prefs)
         val context = LocalContext.current
 
         // Apply display filters
@@ -461,13 +466,16 @@ class TodoWidget : GlanceAppWidget() {
         val endRoom = if (besideCornerButton) CORNER_BUTTON_SPACE else inset
         val room = widgetWidth - inset - endRoom
         val showDots = lists.size <= MAX_PAGER_DOTS && PAGER_ARROW_WIDTH * 2 + PAGER_DOT_WIDTH * lists.size <= room
-        val showCounter = !showDots && PAGER_ARROW_WIDTH * 2 + PAGER_COUNTER_WIDTH <= room
+        // Sized for the widest page number at the system font size, so it never clips.
+        val counterWidth = (PAGER_COUNTER_DIGIT_WIDTH * "${lists.size}/${lists.size}".length)
+            .coerceAtLeast(PAGER_COUNTER_MIN_WIDTH) * context.resources.configuration.fontScale.coerceAtLeast(1f)
+        val showCounter = !showDots && PAGER_ARROW_WIDTH * 2 + counterWidth <= room
         // On the narrowest widgets even the arrows get squeezed, down to a still tappable width.
         val arrowWidth = if (showDots || showCounter) PAGER_ARROW_WIDTH
         else (room / 2).coerceIn(PAGER_MIN_ARROW_WIDTH, PAGER_ARROW_WIDTH)
         val pagerWidth = arrowWidth * 2 + when {
             showDots -> PAGER_DOT_WIDTH * lists.size
-            showCounter -> PAGER_COUNTER_WIDTH
+            showCounter -> counterWidth
             else -> 0.dp
         }
         // Centred between equal margins that clear the corner button, which also keeps it centred in landscape.
@@ -506,7 +514,7 @@ class TodoWidget : GlanceAppWidget() {
                             textAlign = TextAlign.Center
                         ),
                         maxLines = 1,
-                        modifier = GlanceModifier.width(PAGER_COUNTER_WIDTH)
+                        modifier = GlanceModifier.width(counterWidth)
                     )
                 }
                 PagerArrow(R.drawable.ic_widget_chevron_right, context.getString(R.string.cd_next_list), next.entityId, arrowWidth)
@@ -849,6 +857,9 @@ sealed class WidgetRow {
     }
 }
 
+private val drawLock = Mutex()
+private const val DRAW_TIMEOUT_MS = 5_000L
+
 private val CORNER_BUTTON_SIZE = 36.dp
 // Button size plus its inset, so the last row ends just above the button.
 private val CORNER_BUTTON_SPACE = 48.dp
@@ -857,13 +868,33 @@ private const val MAX_PAGER_DOTS = 5
 private val PAGER_ARROW_WIDTH = 32.dp
 private val PAGER_MIN_ARROW_WIDTH = 24.dp
 private val PAGER_DOT_WIDTH = 18.dp
-private val PAGER_COUNTER_WIDTH = 40.dp
+private val PAGER_COUNTER_MIN_WIDTH = 40.dp
+private val PAGER_COUNTER_DIGIT_WIDTH = 8.dp
 // Glance boxes hold at most 10 children, so carousels beyond 10 lists start sharing page slots.
 private const val MAX_PAGE_SLOTS = 10
 
 object TodoWidgetKeys {
     val ALL_LISTS_KEY = stringPreferencesKey("widget_all_lists")
-    val PENDING_TOGGLE_IDS_KEY = stringPreferencesKey("widget_pending_toggle_ids")
+    private val PENDING_TOGGLE_IDS_KEY = stringPreferencesKey("widget_pending_toggle_ids")
+    private val PENDING_TOGGLE_OWNER_KEY = stringPreferencesKey("widget_pending_toggle_owner")
+    private val processId = UUID.randomUUID().toString()
+
+    /** Items whose tick is being sent. Locks left by a process that ended mid-send don't count. */
+    fun pendingToggleIds(prefs: Preferences): Set<String> {
+        if (prefs[PENDING_TOGGLE_OWNER_KEY] != processId) return emptySet()
+        return try {
+            val type = object : TypeToken<List<String>>() {}.type
+            Gson().fromJson<List<String>>(prefs[PENDING_TOGGLE_IDS_KEY] ?: "[]", type).toSet()
+        } catch (_: Exception) {
+            emptySet()
+        }
+    }
+
+    fun setPendingToggleIds(prefs: MutablePreferences, ids: Set<String>) {
+        prefs[PENDING_TOGGLE_OWNER_KEY] = processId
+        prefs[PENDING_TOGGLE_IDS_KEY] = Gson().toJson(ids.toList())
+    }
+
     val SETTINGS_JSON_KEY = stringPreferencesKey("widget_settings_json")
     val APP_WIDGET_ID_KEY = stringPreferencesKey("widget_app_widget_id")
     val SERVER_REMOVED_KEY = booleanPreferencesKey("widget_server_removed")

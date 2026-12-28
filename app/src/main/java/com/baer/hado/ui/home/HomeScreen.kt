@@ -322,8 +322,13 @@ fun HomeScreen(
                 }
                 uiState.todoLists.isEmpty() && !uiState.isLoadingLists -> {
                     EmptyStateCard(
-                        text = if (uiState.isLocalMode) stringResource(R.string.home_no_lists_local)
-                        else stringResource(R.string.home_no_lists_ha),
+                        text = stringResource(
+                            when {
+                                uiState.allListsHidden -> R.string.home_all_lists_hidden
+                                uiState.isLocalMode -> R.string.home_no_lists_local
+                                else -> R.string.home_no_lists_ha
+                            }
+                        ),
                         modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal)
                     )
                 }
@@ -378,7 +383,7 @@ fun HomeScreen(
                             onBack = {},
                             onChanged = {
                                 viewModel.loadItems(pageList.entityId, force = true)
-                                TodoWidgetWorker.enqueueOneTime(context)
+                                TodoWidgetWorker.enqueueOneTime(context, accountId = uiState.activeServerId)
                             },
                             modifier = Modifier.fillMaxSize(),
                             showTopBar = false,

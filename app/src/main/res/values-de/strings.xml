@@ -26,6 +26,7 @@
     <string name="home_no_items">Noch keine Einträge.\nTippe auf +, um einen hinzuzufügen!</string>
     <string name="home_no_lists_local">Noch keine Listen.\nTippe auf + in der oberen Leiste!</string>
     <string name="home_no_lists_ha">Keine Aufgabenlisten gefunden.\nErstelle zuerst eine in Home Assistant.</string>
+    <string name="home_all_lists_hidden">Alle Listen sind ausgeblendet.\nBlende sie in den Einstellungen unter Listen wieder ein.</string>
     <string name="label_todo_list">Aufgabenliste</string>
     <string name="home_choose_list">Liste auswählen</string>
     <string name="home_local_mode_support">Auf diesem Gerät gespeichert</string>
@@ -99,8 +100,11 @@
     <string name="section_refresh_interval">Aktualisierungsintervall</string>
     <string name="refresh_description">Wie oft das Widget neue Daten von Home Assistant abruft</string>
     <string name="section_list_icons">Listensymbole</string>
+    <string name="section_lists">Listen</string>
     <string name="label_hide_list">Ausblenden</string>
     <string name="cd_reorder_list">Ziehen zum Neuordnen</string>
+    <string name="cd_move_list_up">Nach oben verschieben</string>
+    <string name="cd_move_list_down">Nach unten verschieben</string>
     <string name="section_notifications">Benachrichtigungen</string>
     <string name="section_language">Sprache</string>
     <string name="label_app_language">App-Sprache</string>

@@ -26,6 +26,7 @@
     <string name="home_no_items">Nog geen items.\nTik op + om er een toe te voegen!</string>
     <string name="home_no_lists_local">Nog geen lijsten.\nTik op + in de bovenste balk om er een aan te maken!</string>
     <string name="home_no_lists_ha">Geen takenlijsten gevonden.\nMaak eerst een takenlijst aan in Home Assistant.</string>
+    <string name="home_all_lists_hidden">Alle lijsten zijn verborgen.\nToon ze weer via Instellingen, onder Lijsten.</string>
     <string name="label_todo_list">Takenlijst</string>
     <string name="home_choose_list">Kies een lijst</string>
     <string name="home_local_mode_support">Op dit apparaat opgeslagen</string>
@@ -95,8 +96,11 @@
     <string name="section_refresh_interval">Vernieuwingsinterval</string>
     <string name="refresh_description">Hoe vaak de widget nieuwe gegevens ophaalt van Home Assistant</string>
     <string name="section_list_icons">Lijstpictogrammen</string>
+    <string name="section_lists">Lijsten</string>
     <string name="label_hide_list">Verbergen</string>
     <string name="cd_reorder_list">Sleep om te herschikken</string>
+    <string name="cd_move_list_up">Omhoog verplaatsen</string>
+    <string name="cd_move_list_down">Omlaag verplaatsen</string>
     <string name="section_language">Taal</string>
     <string name="label_app_language">App-taal</string>
     <string name="settings_language_supporting">Wijzig direct de taal van de app.</string>

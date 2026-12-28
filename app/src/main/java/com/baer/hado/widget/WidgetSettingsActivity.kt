@@ -188,10 +188,11 @@ private fun WidgetSettingsScreen(
     }
 
     // How many lists the widget will show: all of them unless a selection narrows it down.
-    val shownListCount = if (selectedListIds.isEmpty()) {
-        availableLists.size
-    } else {
-        availableLists.count { it.first in selectedListIds }
+    // Null while that is unknown, because the lists are still loading or the server is unreachable.
+    val shownListCount = when {
+        availableLists.isEmpty() -> selectedListIds.size.takeIf { it > 0 }
+        selectedListIds.isEmpty() -> availableLists.size
+        else -> availableLists.count { it.first in selectedListIds }
     }
 
     Scaffold(
@@ -609,7 +610,7 @@ private fun WidgetSettingsScreen(
                 HorizontalDivider()
 
                 // Only takes effect when exactly one list is shown.
-                val hideNameEnabled = shownListCount == 1
+                val hideNameEnabled = shownListCount == null || shownListCount == 1
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -698,7 +699,7 @@ private fun WidgetSettingsScreen(
             // --- Compact mode ---
             SettingsSection(title = stringResource(R.string.section_layout)) {
                 // Paging needs at least two lists to page between.
-                val carouselEnabled = shownListCount > 1
+                val carouselEnabled = shownListCount == null || shownListCount > 1
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()

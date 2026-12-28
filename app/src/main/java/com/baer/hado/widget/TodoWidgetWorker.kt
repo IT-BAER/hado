@@ -2,6 +2,7 @@ package com.baer.hado.widget
 
 import android.appwidget.AppWidgetManager
 import android.content.Context
+import android.os.SystemClock
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.hilt.work.HiltWorker
@@ -22,6 +23,7 @@ import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
 @HiltWorker
@@ -38,8 +40,11 @@ class TodoWidgetWorker @AssistedInject constructor(
         val targetAppWidgetId = inputData
             .getInt(KEY_INPUT_APP_WIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
             .takeIf { it != AppWidgetManager.INVALID_APPWIDGET_ID }
+        val targetAccountId = inputData.getString(KEY_INPUT_ACCOUNT_ID)
 
         val isLocalMode = tokenManager.isDemoMode
+        // When each server's fetch began; local mode counts as the null server.
+        val fetchStarts = mutableMapOf<String?, Long>(null to SystemClock.elapsedRealtimeNanos())
         val localLists = if (isLocalMode) fetchLocalModeLists() else null
         // One fetch per server; a null value marks a failed fetch.
         val listsByAccount = mutableMapOf<String, List<WidgetListData>?>()
@@ -59,7 +64,9 @@ class TodoWidgetWorker @AssistedInject constructor(
         for ((glanceId, appWidgetId) in targetWidgets) {
             val savedSettings = WidgetSettingsManager.load(context, appWidgetId)
             val accountId = if (isLocalMode) null else tokenManager.resolveWidgetAccountId(savedSettings.accountId)
+            if (targetAccountId != null && accountId != targetAccountId) continue
             val settings = savedSettings.copy(accountId = accountId)
+            val fetchStart = fetchStarts.getOrPut(accountId) { SystemClock.elapsedRealtimeNanos() }
             val allLists = when {
                 localLists != null -> localLists
                 // The widget's server was removed: show no lists instead of another server's data.
@@ -70,14 +77,19 @@ class TodoWidgetWorker @AssistedInject constructor(
             }
             if (allLists == null) {
                 anyFetchFailed = true
+                // Redraw anyway: a lock left by an ended process must not stay on screen while offline.
+                TodoWidget().publish(context, glanceId)
                 continue
             }
 
             updateAppWidgetState(context, glanceId) { prefs ->
-                prefs[TodoWidgetKeys.ALL_LISTS_KEY] = gson.toJson(allLists)
-                prefs[TodoWidgetKeys.SETTINGS_JSON_KEY] = gson.toJson(settings)
-                prefs[TodoWidgetKeys.APP_WIDGET_ID_KEY] = appWidgetId.toString()
-                prefs[TodoWidgetKeys.SERVER_REMOVED_KEY] = localLists == null && accountId == null
+                // Refreshes can overlap; data from an older fetch must not replace newer data.
+                if (newestFetch.merge(appWidgetId, fetchStart, ::maxOf) == fetchStart) {
+                    prefs[TodoWidgetKeys.ALL_LISTS_KEY] = gson.toJson(allLists)
+                    prefs[TodoWidgetKeys.SETTINGS_JSON_KEY] = gson.toJson(settings)
+                    prefs[TodoWidgetKeys.APP_WIDGET_ID_KEY] = appWidgetId.toString()
+                    prefs[TodoWidgetKeys.SERVER_REMOVED_KEY] = localLists == null && accountId == null
+                }
             }
             TodoWidget().publish(context, glanceId)
         }
@@ -202,6 +214,10 @@ class TodoWidgetWorker @AssistedInject constructor(
         private const val WORK_NAME_ONETIME = "todo_widget_refresh"
         private const val WORK_NAME_ONETIME_PREFIX = "todo_widget_refresh_"
         private const val KEY_INPUT_APP_WIDGET_ID = "input_app_widget_id"
+        private const val KEY_INPUT_ACCOUNT_ID = "account_id"
+
+        /** Start of the newest fetch written to each widget, by appWidgetId. */
+        private val newestFetch = ConcurrentHashMap<Int, Long>()
         private const val KEY_INPUT_IS_CHAIN = "input_is_chain"
 
         /**
@@ -259,16 +275,19 @@ class TodoWidgetWorker @AssistedInject constructor(
             WorkManager.getInstance(context).cancelUniqueWork(periodicWorkName(appWidgetId))
         }
 
-        fun enqueueOneTime(context: Context, appWidgetId: Int? = null) {
+        /** Refreshes one widget, or the widgets of one server ([accountId]), or all of them. */
+        fun enqueueOneTime(context: Context, appWidgetId: Int? = null, accountId: String? = null) {
             // Expedited: a plain one-time job can wait for hours in a restricted standby bucket.
             val builder = OneTimeWorkRequestBuilder<TodoWidgetWorker>()
                 .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
             if (appWidgetId != null) {
                 builder.setInputData(workDataOf(KEY_INPUT_APP_WIDGET_ID to appWidgetId))
+            } else if (accountId != null) {
+                builder.setInputData(workDataOf(KEY_INPUT_ACCOUNT_ID to accountId))
             }
             val request = builder.build()
             WorkManager.getInstance(context).enqueueUniqueWork(
-                oneTimeWorkName(appWidgetId),
+                oneTimeWorkName(appWidgetId, accountId),
                 ExistingWorkPolicy.REPLACE,
                 request
             )
@@ -289,8 +308,10 @@ class TodoWidgetWorker @AssistedInject constructor(
 
         private fun periodicWorkName(appWidgetId: Int): String = "$WORK_NAME_PERIODIC_PREFIX$appWidgetId"
 
-        private fun oneTimeWorkName(appWidgetId: Int?): String {
-            return if (appWidgetId != null) "$WORK_NAME_ONETIME_PREFIX$appWidgetId" else WORK_NAME_ONETIME
+        private fun oneTimeWorkName(appWidgetId: Int?, accountId: String?): String = when {
+            appWidgetId != null -> "$WORK_NAME_ONETIME_PREFIX$appWidgetId"
+            accountId != null -> "${WORK_NAME_ONETIME_PREFIX}account_$accountId"
+            else -> WORK_NAME_ONETIME
         }
 
         private fun cancelLegacyPeriodic(context: Context) {

@@ -27,6 +27,7 @@
     <string name="home_no_items">No items yet.\nTap + to add one!</string>
     <string name="home_no_lists_local">No lists yet.\nTap + in the top bar to create one!</string>
     <string name="home_no_lists_ha">No to-do lists found.\nCreate a to-do list in Home Assistant first.</string>
+    <string name="home_all_lists_hidden">All lists are hidden.\nShow them again in Settings under Lists.</string>
     <string name="home_choose_list">Choose a list</string>
     <string name="home_local_mode_support">Stored on this device</string>
     <string name="home_remote_mode_support">Synced with Home Assistant</string>
@@ -102,8 +103,11 @@
     <string name="section_refresh_interval">Refresh Interval</string>
     <string name="refresh_description">How often the widget fetches new data from Home Assistant</string>
     <string name="section_list_icons">List Icons</string>
+    <string name="section_lists">Lists</string>
     <string name="label_hide_list">Hide</string>
     <string name="cd_reorder_list">Drag to reorder</string>
+    <string name="cd_move_list_up">Move up</string>
+    <string name="cd_move_list_down">Move down</string>
     <string name="section_notifications">Notifications</string>
     <string name="section_language">Language</string>
     <string name="label_app_language">App language</string>

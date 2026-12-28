@@ -26,6 +26,7 @@
     <string name="home_no_items">아직 항목이 없습니다.\n+를 눌러 추가하세요!</string>
     <string name="home_no_lists_local">아직 목록이 없습니다.\n상단 바의 +를 눌러 만드세요!</string>
     <string name="home_no_lists_ha">할 일 목록을 찾을 수 없습니다.\nHome Assistant에서 먼저 할 일 목록을 만드세요.</string>
+    <string name="home_all_lists_hidden">모든 목록이 숨겨져 있습니다.\n설정의 목록에서 다시 표시할 수 있습니다.</string>
     <string name="label_todo_list">할 일 목록</string>
     <string name="home_choose_list">목록 선택</string>
     <string name="home_local_mode_support">이 기기에 저장됨</string>
@@ -95,8 +96,11 @@
     <string name="section_refresh_interval">새로고침 간격</string>
     <string name="refresh_description">위젯이 Home Assistant에서 새 데이터를 가져오는 빈도</string>
     <string name="section_list_icons">목록 아이콘</string>
+    <string name="section_lists">목록</string>
     <string name="label_hide_list">숨기기</string>
     <string name="cd_reorder_list">드래그하여 순서 변경</string>
+    <string name="cd_move_list_up">위로 이동</string>
+    <string name="cd_move_list_down">아래로 이동</string>
     <string name="section_language">언어</string>
     <string name="label_app_language">앱 언어</string>
     <string name="settings_language_supporting">앱 언어를 즉시 변경합니다.</string>

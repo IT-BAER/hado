@@ -28,6 +28,8 @@ import javax.inject.Inject
 
 data class HomeUiState(
     val todoLists: List<HaState> = emptyList(),
+    /** The server has lists, but the user hid every one of them. */
+    val allListsHidden: Boolean = false,
     val selectedListId: String? = null,
     val itemsByList: Map<String, List<TodoItem>> = emptyMap(),
     val loadingListIds: Set<String> = emptySet(),
@@ -135,7 +137,11 @@ class HomeViewModel @Inject constructor(
         val current = _uiState.value.selectedListId
         val selectedId = current?.takeIf { id -> visible.any { it.entityId == id } }
             ?: visible.firstOrNull()?.entityId
-        _uiState.value = _uiState.value.copy(todoLists = visible, selectedListId = selectedId)
+        _uiState.value = _uiState.value.copy(
+            todoLists = visible,
+            allListsHidden = visible.isEmpty(),
+            selectedListId = selectedId
+        )
         if (selectedId != current) selectedId?.let { loadItems(it) }
     }
 
@@ -156,6 +162,7 @@ class HomeViewModel @Inject constructor(
 
                     _uiState.value = _uiState.value.copy(
                         todoLists = ordered,
+                        allListsHidden = allLists.isNotEmpty() && ordered.isEmpty(),
                         selectedListId = selectedId,
                         isLoadingLists = false
                     )
@@ -264,43 +271,6 @@ class HomeViewModel @Inject constructor(
                     state.loadingListIds + entityId
                 } else {
                     state.loadingListIds - entityId
-                }
-            )
-        }
-    }
-
-    fun addItem(summary: String) {
-        val entityId = _uiState.value.selectedListId ?: return
-        val position = AppPreferencesManager.loadAddItemPosition(appContext)
-        viewModelScope.launch {
-            todoRepository.addItem(entityId, summary, position = position).fold(
-                onSuccess = { loadItems(entityId, force = true) },
-                onFailure = { e ->
-                    _uiState.value = _uiState.value.copy(error = e.message)
-                }
-            )
-        }
-    }
-
-    fun toggleItem(item: TodoItem) {
-        val entityId = _uiState.value.selectedListId ?: return
-        viewModelScope.launch {
-            todoRepository.updateItemStatus(entityId, item.uid, !item.isCompleted).fold(
-                onSuccess = { loadItems(entityId, force = true) },
-                onFailure = { e ->
-                    _uiState.value = _uiState.value.copy(error = e.message)
-                }
-            )
-        }
-    }
-
-    fun removeItem(item: TodoItem) {
-        val entityId = _uiState.value.selectedListId ?: return
-        viewModelScope.launch {
-            todoRepository.removeItem(entityId, item.uid).fold(
-                onSuccess = { loadItems(entityId, force = true) },
-                onFailure = { e ->
-                    _uiState.value = _uiState.value.copy(error = e.message)
                 }
             )
         }

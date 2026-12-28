@@ -26,6 +26,7 @@
     <string name="home_no_items">还没有项目。\n点击 + 添加一个！</string>
     <string name="home_no_lists_local">还没有列表。\n点击顶部栏的 + 创建一个！</string>
     <string name="home_no_lists_ha">未找到待办列表。\n请先在 Home Assistant 中创建待办列表。</string>
+    <string name="home_all_lists_hidden">所有列表均已隐藏。\n可在设置的“列表”中重新显示。</string>
     <string name="label_todo_list">待办列表</string>
     <string name="home_choose_list">选择列表</string>
     <string name="home_local_mode_support">存储在此设备上</string>
@@ -95,8 +96,11 @@
     <string name="section_refresh_interval">刷新间隔</string>
     <string name="refresh_description">小组件从 Home Assistant 获取新数据的频率</string>
     <string name="section_list_icons">列表图标</string>
+    <string name="section_lists">列表</string>
     <string name="label_hide_list">隐藏</string>
     <string name="cd_reorder_list">拖动以重新排序</string>
+    <string name="cd_move_list_up">上移</string>
+    <string name="cd_move_list_down">下移</string>
     <string name="section_language">语言</string>
     <string name="label_app_language">应用语言</string>
     <string name="settings_language_supporting">立即更改应用语言。</string>
