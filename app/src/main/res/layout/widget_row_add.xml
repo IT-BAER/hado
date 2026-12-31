@@ -32,7 +32,6 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="@string/cd_add_item"
             android:textColor="@color/glance_colorPrimary" />
     </LinearLayout>
 
@@ -41,7 +40,7 @@
         android:layout_width="36dp"
         android:layout_height="36dp"
         android:background="@drawable/widget_ripple_circle"
-        android:contentDescription="@string/cd_voice_input"
+        android:contentDescription="@null"
         android:padding="7dp"
         android:src="@drawable/ic_widget_mic"
         android:tint="@color/glance_colorPrimary"

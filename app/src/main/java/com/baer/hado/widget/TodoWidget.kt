@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
@@ -42,6 +43,7 @@ import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.lazy.items
 import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.state.getAppWidgetState
+import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
@@ -63,8 +65,11 @@ import com.baer.hado.data.model.TodoItem
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 data class WidgetListData(
@@ -103,8 +108,15 @@ class TodoWidget : GlanceAppWidget() {
             // One draw at a time: each reads the state inside the lock, so the last one shows the newest.
             val done = drawLock.withLock {
                 withTimeoutOrNull(DRAW_TIMEOUT_MS) {
-                    val views = render(context, id, appWidgetId, manager.getAppWidgetOptions(appWidgetId))
-                    isCurrent().also { if (it) manager.updateAppWidget(appWidgetId, views) }
+                    val (views, rowOrder) = withContext(drawDispatcher) {
+                        render(context, id, appWidgetId, manager.getAppWidgetOptions(appWidgetId))
+                    }
+                    isCurrent().also {
+                        if (it) {
+                            manager.updateAppWidget(appWidgetId, views)
+                            updateAppWidgetState(context, id) { prefs -> prefs[TodoWidgetKeys.ROW_ORDER_KEY] = rowOrder }
+                        }
+                    }
                 }
             }
             if (done == null) Log.w("HAdo", "Widget render timed out")
@@ -124,7 +136,8 @@ class TodoWidget : GlanceAppWidget() {
      */
     override suspend fun provideGlance(context: Context, id: GlanceId) = publish(context, id)
 
-    private suspend fun render(context: Context, id: GlanceId, appWidgetId: Int, options: Bundle): RemoteViews {
+    /** Returns the drawing and its value for [TodoWidgetKeys.ROW_ORDER_KEY]. */
+    private suspend fun render(context: Context, id: GlanceId, appWidgetId: Int, options: Bundle): Pair<RemoteViews, String> {
         val ticks = WidgetTicks.unsynced(context)
         val prefs = getAppWidgetState<Preferences>(context, id)
         val listsJson = prefs[TodoWidgetKeys.ALL_LISTS_KEY] ?: "[]"
@@ -228,12 +241,20 @@ class TodoWidget : GlanceAppWidget() {
             )
         )
 
+        // Lists keep their scroll offset between updates, so SelectListAction moves on to another list for each page.
+        // The others are emptied and only invisible, not gone: that way they are still laid out and open at the top.
+        val activeSlot = (prefs[TodoWidgetKeys.LIST_SLOT_KEY] ?: 0) % LIST_VIEW_IDS.size
+        val lastOrder = prefs[TodoWidgetKeys.ROW_ORDER_KEY].orEmpty().split(',').mapNotNull { it.toLongOrNull() }
+            .takeIf { it.firstOrNull() == activeSlot.toLong() }.orEmpty().drop(1)
+
         val rows = mutableListOf<WidgetRow>()
         val anyListHasIcon = settings.showListIcons && visibleLists.any { list ->
             (list.iconType != null && list.iconValue != null) ||
                 ListIconManager.resolveIcon(context, TokenManager.scopedKey(settings.accountId, list.entityId)) != null
         }
         visibleLists.forEachIndexed { index, list ->
+            // Spare gaps take up rows that are added to the lists above.
+            if (index > 0 && lastOrder.isEmpty()) repeat(SPARE_GAPS) { rows.add(WidgetRow.Gap) }
             if (!hideListHeader) {
                 rows.add(WidgetRow.Header(list.entityId, list.name, list.iconType, list.iconValue, list.supportedFeatures, isFirstHeader = index == 0))
             }
@@ -255,16 +276,14 @@ class TodoWidget : GlanceAppWidget() {
             rows.add(WidgetRow.AddRow(list.entityId, list.name, list.supportedFeatures))
         }
         // Lets the last row scroll clear of the floating refresh button and page switcher.
-        if (showCornerRefresh || carouselActive) {
+        if (lists.isNotEmpty() && (showCornerRefresh || carouselActive)) {
             rows.add(WidgetRow.BottomSpace)
         }
         val rowViews = WidgetRowViews(context, settings, appWidgetIdParam, showMic, tightFirstHeader, anyListHasIcon)
+        val placedRows = rows.keepingPlaces(lastOrder)
 
-        // Lists keep their scroll offset between updates, so each carousel page has a list of its own. The others are
-        // emptied and only invisible, not gone: that way they are still laid out and open at the top next time.
-        val activeSlot = pageIndex % LIST_VIEW_IDS.size
         LIST_VIEW_IDS.forEachIndexed { slot, listViewId ->
-            val slotRows = if (slot == activeSlot) rows else emptyList()
+            val slotRows = if (slot == activeSlot) placedRows else emptyList()
             val items = RemoteViews.RemoteCollectionItems.Builder()
                 .setHasStableIds(true)
                 .setViewTypeCount(WidgetRowViews.LAYOUT_COUNT)
@@ -273,7 +292,46 @@ class TodoWidget : GlanceAppWidget() {
             views.setPendingIntentTemplate(listViewId, WidgetRowTapReceiver.pendingIntentTemplate(context, appWidgetId))
             views.setViewVisibility(listViewId, if (slot == activeSlot) View.VISIBLE else View.INVISIBLE)
         }
-        return views
+        return views to (listOf(activeSlot.toLong()) + placedRows.map { it.placeKey }).joinToString(",")
+    }
+
+    /**
+     * After an update a list shows the same row number at the top again, whatever row that is now. Gaps in place of
+     * rows that disappeared since [lastOrder] let the rows below keep their numbers.
+     */
+    private fun List<WidgetRow>.keepingPlaces(lastOrder: List<Long>): List<WidgetRow> {
+        val lastPlaces = lastOrder.withIndex().associate { (place, key) -> key to place }
+        val places = map { lastPlaces[it.placeKey] ?: -1 }
+        val keptRows = longestRise(places)
+        val result = mutableListOf<WidgetRow>()
+        var gaps = 0
+        forEachIndexed { index, row ->
+            while (index in keptRows && result.size < places[index] && gaps < MAX_GAPS) {
+                result.add(WidgetRow.Gap)
+                gaps++
+            }
+            result.add(row)
+        }
+        return result
+    }
+
+    /** Indexes of the longest series of rows still in their old order. Leaves out new rows (-1) and rows that moved. */
+    private fun longestRise(places: List<Int>): Set<Int> {
+        val lengths = IntArray(places.size)
+        val previous = IntArray(places.size) { -1 }
+        var last = -1
+        for (i in places.indices) {
+            if (places[i] < 0) continue
+            lengths[i] = 1
+            for (j in 0 until i) {
+                if (places[j] in 0 until places[i] && lengths[j] >= lengths[i]) {
+                    lengths[i] = lengths[j] + 1
+                    previous[i] = j
+                }
+            }
+            if (last < 0 || lengths[i] > lengths[last]) last = i
+        }
+        return generateSequence(last) { previous[it] }.takeWhile { it >= 0 }.toSet()
     }
 
     @Composable
@@ -534,12 +592,16 @@ private class GlancePart(
 sealed class WidgetRow {
     abstract val stableId: Long
 
+    /** Finds the row in the previous drawing. An item gets a new place when its status changes. */
+    open val placeKey: Long get() = stableId
+
     data class Header(val entityId: String, val name: String, val iconType: String?, val iconValue: String?, val supportedFeatures: Int?, val isFirstHeader: Boolean) : WidgetRow() {
         override val stableId: Long get() = entityId.hashCode().toLong()
     }
 
     data class Item(val entityId: String, val item: TodoItem, val listName: String = "", val supportedFeatures: Int? = null) : WidgetRow() {
         override val stableId: Long get() = item.uid.hashCode().toLong()
+        override val placeKey: Long get() = if (item.isCompleted) stableId + Int.MAX_VALUE.toLong() * 4 else stableId
     }
 
     data class EmptyHint(val entityId: String) : WidgetRow() {
@@ -554,10 +616,21 @@ sealed class WidgetRow {
     data object BottomSpace : WidgetRow() {
         override val stableId: Long get() = "bottom_space".hashCode().toLong()
     }
+
+    /** Invisible row that only takes up a row number, see TodoWidget.keepingPlaces. */
+    data object Gap : WidgetRow() {
+        override val stableId: Long get() = "gap".hashCode().toLong()
+    }
 }
 
 private val drawLock = Mutex()
+/** Glance builds and copies a layout in separate coroutines without a lock, so they must not run in parallel. */
+@OptIn(ExperimentalCoroutinesApi::class)
+private val drawDispatcher = Dispatchers.Default.limitedParallelism(1)
 private const val DRAW_TIMEOUT_MS = 5_000L
+private const val SPARE_GAPS = 10
+/** Keeps the update small. Where no gap is left, a scrolled list moves by one row. */
+private const val MAX_GAPS = 100
 // Only an identity, see GlancePart: smaller than any widget, and the title bar does not read its size.
 private val TITLE_BAR_SIZE = DpSize(1.dp, 1.dp)
 
@@ -571,17 +644,20 @@ private val PAGER_MIN_ARROW_WIDTH = 24.dp
 private val PAGER_DOT_WIDTH = 18.dp
 private val PAGER_COUNTER_MIN_WIDTH = 40.dp
 private val PAGER_COUNTER_DIGIT_WIDTH = 8.dp
-// Carousels beyond 10 lists start sharing lists between pages.
 private val LIST_VIEW_IDS = intArrayOf(
     R.id.widget_list_0, R.id.widget_list_1, R.id.widget_list_2, R.id.widget_list_3, R.id.widget_list_4,
     R.id.widget_list_5, R.id.widget_list_6, R.id.widget_list_7, R.id.widget_list_8, R.id.widget_list_9
 )
 
 object TodoWidgetKeys {
+    /** List slot and [WidgetRow.placeKey] of each row in the last drawing, separated by commas. */
+    val ROW_ORDER_KEY = stringPreferencesKey("widget_row_order")
     val ALL_LISTS_KEY = stringPreferencesKey("widget_all_lists")
     val SETTINGS_JSON_KEY = stringPreferencesKey("widget_settings_json")
     val APP_WIDGET_ID_KEY = stringPreferencesKey("widget_app_widget_id")
     val SERVER_REMOVED_KEY = booleanPreferencesKey("widget_server_removed")
     /** Entity id of the list page a carousel widget is showing. */
     val CURRENT_LIST_KEY = stringPreferencesKey("widget_current_list")
+    /** Counts page changes; picks the ListView that shows the page. */
+    val LIST_SLOT_KEY = intPreferencesKey("widget_list_slot")
 }

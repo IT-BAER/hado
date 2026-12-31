@@ -12,7 +12,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - The widget no longer jumps back to the top of the list when you tick an item or it refreshes (Android 17 QPR2)
+- A scrolled widget list no longer moves when an item further up is ticked in the app, in Home Assistant or in another widget
 - A tick is no longer lost when you tap several items quickly or Android ends the app during the sync
+- Local Mode: an item can no longer get lost when the app and the widget save at the same moment
+- One item without an ID or title no longer stops the whole widget from updating or crashes the app
+- With several servers, one that does not answer no longer delays the widgets of the others
+- Moving to a new phone no longer copies the saved login, which only works on the old phone
 
 ## [1.4.2] - 2026-12-28
 

@@ -35,7 +35,8 @@ import kotlinx.coroutines.launch
 
 /**
  * Builds the rows of the widget's list. ListViews reuse row views, so a row must set everything that
- * can differ between two rows of the same layout.
+ * can differ between two rows of the same layout. Texts are set here and not in the layouts, because the launcher
+ * loads those in the phone's language and not in the one chosen for the app.
  */
 internal class WidgetRowViews(
     private val context: Context,
@@ -55,10 +56,12 @@ internal class WidgetRowViews(
         is WidgetRow.Header -> header(row)
         is WidgetRow.Item -> item(row)
         is WidgetRow.EmptyHint -> rowViews(R.layout.widget_row_hint).apply {
+            setTextViewText(R.id.hint_text, context.getString(R.string.widget_all_done))
             setTextSize(R.id.hint_text, settings.fontSize.itemSp - 2)
         }
         is WidgetRow.AddRow -> addRow(row)
         is WidgetRow.BottomSpace -> rowViews(R.layout.widget_row_space)
+        is WidgetRow.Gap -> rowViews(R.layout.widget_row_gap)
     }
 
     private fun header(row: WidgetRow.Header) = rowViews(R.layout.widget_row_header).apply {
@@ -84,6 +87,7 @@ internal class WidgetRowViews(
                 AddItemAction.PARAM_WIDGET_ID to appWidgetId
             )
         )
+        setContentDescription(R.id.row_add, context.getString(R.string.cd_add_item))
         setTap(R.id.row_add, RowAction.QUICK_ADD, quickAddParameters(row.entityId, row.name, row.supportedFeatures, appWidgetId, startVoice = false))
         setMic(row.entityId, row.name, row.supportedFeatures)
     }
@@ -124,7 +128,11 @@ internal class WidgetRowViews(
 
     private fun item(row: WidgetRow.Item): RemoteViews {
         val item = row.item
-        return rowViews(if (settings.checkboxOnly) R.layout.widget_row_item_split else R.layout.widget_row_item).apply {
+        val layoutId = when {
+            settings.checkboxOnly -> if (item.isCompleted) R.layout.widget_row_item_split_done else R.layout.widget_row_item_split
+            else -> if (item.isCompleted) R.layout.widget_row_item_done else R.layout.widget_row_item
+        }
+        return rowViews(layoutId).apply {
             setInt(R.id.row, "setBackgroundColor", if (item.isOverdue) OVERDUE_BACKGROUND else Color.TRANSPARENT)
             setPadding(R.id.row, start = cellStartPad)
             setPadding(R.id.item_content, end = hzPad)
@@ -183,8 +191,7 @@ internal class WidgetRowViews(
 
     /** The tick button shows the tapped state by itself until the next redraw, and gives the row its height. */
     private fun RemoteViews.setTick(item: TodoItem, due: String?, description: String?) {
-        setCompoundButtonChecked(R.id.item_tick, false)
-        setInt(R.id.item_tick, "setButtonDrawable", if (item.isCompleted) R.drawable.widget_tick_done else R.drawable.widget_tick)
+        setCompoundButtonChecked(R.id.item_tick, item.isCompleted)
         setColorStateList(
             R.id.item_tick, "setButtonTintList",
             if (item.isCompleted) GlanceR.color.glance_colorOutline else GlanceR.color.glance_colorPrimary
@@ -194,8 +201,7 @@ internal class WidgetRowViews(
         text.setSpan(smallText, item.summary.length, text.length, Spanned.SPAN_INCLUSIVE_EXCLUSIVE)
         setTextViewText(R.id.item_tick, text)
         setTextSize(R.id.item_tick, settings.fontSize.itemSp)
-        val completed = if (item.isCompleted) context.getString(R.string.home_section_completed) else null
-        setContentDescription(R.id.item_tick, listOfNotNull(item.summary, completed, due, description).joinToString(", "))
+        setContentDescription(R.id.item_tick, listOfNotNull(item.summary, due, description).joinToString(", "))
 
         val vertPad = settings.itemHeight.rowVerticalPaddingDp
         setPadding(R.id.item_tick, top = vertPad, bottom = vertPad)
@@ -207,6 +213,7 @@ internal class WidgetRowViews(
 
     private fun addRow(row: WidgetRow.AddRow) = rowViews(R.layout.widget_row_add).apply {
         setPadding(R.id.row, start = cellStartPad, end = hzPad - 6)
+        setTextViewText(R.id.add_text, context.getString(R.string.cd_add_item))
         setTextSize(R.id.add_text, settings.fontSize.itemSp)
         setTap(R.id.row_main, RowAction.QUICK_ADD, quickAddParameters(row.entityId, row.name, row.supportedFeatures, appWidgetId, startVoice = false))
         setMic(row.entityId, row.name, row.supportedFeatures)
@@ -214,6 +221,7 @@ internal class WidgetRowViews(
 
     private fun RemoteViews.setMic(entityId: String, name: String, supportedFeatures: Int?) {
         setViewVisibility(R.id.row_mic, if (showMic) View.VISIBLE else View.GONE)
+        setContentDescription(R.id.row_mic, context.getString(R.string.cd_voice_input))
         setTap(R.id.row_mic, RowAction.QUICK_ADD, quickAddParameters(entityId, name, supportedFeatures, appWidgetId, startVoice = true))
     }
 
@@ -280,8 +288,8 @@ internal class WidgetRowViews(
     }
 
     companion object {
-        /** Row layouts in use, counting widget_row_item_split. A list keeps its position only while this stays the same. */
-        const val LAYOUT_COUNT = 6
+        /** Row layouts in use, counting all item variants. A list keeps its position only while this stays the same. */
+        const val LAYOUT_COUNT = 9
         private const val OVERDUE_BACKGROUND = 0x18D32F2F
         private const val TICK_CELL_DP = 40
     }

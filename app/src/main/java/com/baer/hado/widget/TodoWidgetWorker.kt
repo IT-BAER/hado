@@ -3,6 +3,8 @@ package com.baer.hado.widget
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.os.SystemClock
+import android.util.Log
+import androidx.glance.GlanceId
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.hilt.work.HiltWorker
@@ -19,10 +21,15 @@ import com.baer.hado.data.local.LocalTodoStore
 import com.baer.hado.data.local.TokenManager
 import com.baer.hado.data.model.SimpleState
 import com.baer.hado.data.model.TodoItem
+import com.baer.hado.data.model.withRequiredFields
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
@@ -42,16 +49,7 @@ class TodoWidgetWorker @AssistedInject constructor(
             .takeIf { it != AppWidgetManager.INVALID_APPWIDGET_ID }
         val targetAccountId = inputData.getString(KEY_INPUT_ACCOUNT_ID)
 
-        // Fetch after the ticks have arrived. This job also keeps the process and its network alive until then.
-        WidgetTicks.awaitSync(context)
-
         val isLocalMode = tokenManager.isDemoMode
-        // When each server's fetch began; local mode counts as the null server.
-        val fetchStarts = mutableMapOf<String?, Long>(null to SystemClock.elapsedRealtimeNanos())
-        val localLists = if (isLocalMode) fetchLocalModeLists() else null
-        // One fetch per server; a null value marks a failed fetch.
-        val listsByAccount = mutableMapOf<String, List<WidgetListData>?>()
-        var anyFetchFailed = false
 
         // Build GlanceId → appWidgetId mapping
         val manager = GlanceAppWidgetManager(context)
@@ -63,39 +61,18 @@ class TodoWidgetWorker @AssistedInject constructor(
             glanceToWidgetId
         }
 
-        // Update each widget instance with per-widget filtered data
-        for ((glanceId, appWidgetId) in targetWidgets) {
-            val savedSettings = WidgetSettingsManager.load(context, appWidgetId)
-            val accountId = if (isLocalMode) null else tokenManager.resolveWidgetAccountId(savedSettings.accountId)
-            if (targetAccountId != null && accountId != targetAccountId) continue
-            val settings = savedSettings.copy(accountId = accountId)
-            val fetchStart = fetchStarts.getOrPut(accountId) { SystemClock.elapsedRealtimeNanos() }
-            val allLists = when {
-                localLists != null -> localLists
-                // The widget's server was removed: show no lists instead of another server's data.
-                accountId == null -> emptyList()
-                accountId in listsByAccount -> listsByAccount[accountId]
-                else -> fetchHaLists(context, WidgetHttpClient(context, accountId))
-                    .also { listsByAccount[accountId] = it }
-            }
-            if (allLists == null) {
-                anyFetchFailed = true
-                // Redraw anyway: due dates like "today" are relative to the current day.
-                TodoWidget().publishAfterPause(context, glanceId)
-                continue
-            }
-
-            updateAppWidgetState(context, glanceId) { prefs ->
-                // Refreshes can overlap; data from an older fetch must not replace newer data.
-                if (newestFetch.merge(appWidgetId, fetchStart, ::maxOf) == fetchStart) {
-                    prefs[TodoWidgetKeys.ALL_LISTS_KEY] = gson.toJson(allLists)
-                    prefs[TodoWidgetKeys.SETTINGS_JSON_KEY] = gson.toJson(settings)
-                    prefs[TodoWidgetKeys.APP_WIDGET_ID_KEY] = appWidgetId.toString()
-                    prefs[TodoWidgetKeys.SERVER_REMOVED_KEY] = localLists == null && accountId == null
-                }
-            }
-            TodoWidget().publishAfterPause(context, glanceId)
+        // Servers are independent of each other, so one that does not answer holds up no other server's widgets.
+        // Local mode and widgets whose server was removed count as the null server.
+        val anyFetchFailed = coroutineScope {
+            targetWidgets.toList()
+                .groupBy { (_, appWidgetId) -> WidgetSettingsManager.accountIdFor(context, appWidgetId, tokenManager) }
+                .filterKeys { targetAccountId == null || it == targetAccountId }
+                .map { (accountId, widgets) -> async(Dispatchers.IO) { !refresh(accountId, isLocalMode, widgets) } }
+                .awaitAll()
+                .any { it }
         }
+        // Keeps the process and its network alive for ticks of servers that this job does not refresh.
+        WidgetTicks.awaitSync(context)
         // Retry before re-chaining: a REPLACE enqueue under this work's own name would cancel the retry.
         if (anyFetchFailed) return Result.retry()
 
@@ -123,6 +100,41 @@ class TodoWidgetWorker @AssistedInject constructor(
         }
 
         return Result.success()
+    }
+
+    /** Updates all [widgets] of one server with a single fetch; false when the server could not be read. */
+    private suspend fun refresh(accountId: String?, isLocalMode: Boolean, widgets: List<Pair<GlanceId, Int>>): Boolean {
+        // Fetch after the ticks have arrived, or the lists would still hold the old states.
+        WidgetTicks.awaitSync(context) { it.accountId == accountId }
+        val fetchStart = SystemClock.elapsedRealtimeNanos()
+        val allLists = when {
+            isLocalMode -> fetchLocalModeLists()
+            // The widget's server was removed: show no lists instead of another server's data.
+            accountId == null -> emptyList()
+            else -> try {
+                fetchHaLists(context, WidgetHttpClient(context, accountId))
+            } catch (e: Exception) {
+                Log.w("HAdo", "Widget refresh failed", e)
+                null
+            }
+        }
+        for ((glanceId, appWidgetId) in widgets) {
+            if (allLists != null) {
+                val settings = WidgetSettingsManager.load(context, appWidgetId).copy(accountId = accountId)
+                updateAppWidgetState(context, glanceId) { prefs ->
+                    // Refreshes can overlap; data from an older fetch must not replace newer data.
+                    if (newestFetch.merge(appWidgetId, fetchStart, ::maxOf) == fetchStart) {
+                        prefs[TodoWidgetKeys.ALL_LISTS_KEY] = gson.toJson(allLists)
+                        prefs[TodoWidgetKeys.SETTINGS_JSON_KEY] = gson.toJson(settings)
+                        prefs[TodoWidgetKeys.APP_WIDGET_ID_KEY] = appWidgetId.toString()
+                        prefs[TodoWidgetKeys.SERVER_REMOVED_KEY] = !isLocalMode && accountId == null
+                    }
+                }
+            }
+            // Also after a failed fetch: due dates like "today" are relative to the current day.
+            TodoWidget().publishAfterPause(context, glanceId)
+        }
+        return allLists != null
     }
 
     private fun fetchLocalModeLists(): List<WidgetListData> {
@@ -206,7 +218,7 @@ class TodoWidgetWorker @AssistedInject constructor(
                 val itemsList = entityData["items"] ?: return emptyList()
                 val itemsJson = gson.toJson(itemsList)
                 val itemsType = object : TypeToken<List<TodoItem>>() {}.type
-                gson.fromJson(itemsJson, itemsType)
+                gson.fromJson<List<TodoItem>>(itemsJson, itemsType).withRequiredFields()
             } catch (_: Exception) {
                 emptyList()
             }

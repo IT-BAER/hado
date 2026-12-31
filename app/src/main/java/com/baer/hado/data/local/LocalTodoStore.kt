@@ -23,24 +23,24 @@ class LocalTodoStore(context: Context) {
         return locals.map { it.toHaState() }
     }
 
-    fun createList(name: String): HaState {
+    fun createList(name: String): HaState = synchronized(writeLock) {
         val id = "local_todo.${UUID.randomUUID().toString().take(8)}"
         val lists = getLocalLists().toMutableList()
         val newList = LocalList(id, name, ALL_FEATURES)
         lists.add(newList)
         saveLists(lists)
         saveItems(id, emptyList())
-        return newList.toHaState()
+        newList.toHaState()
     }
 
-    fun deleteList(entityId: String) {
+    fun deleteList(entityId: String) = synchronized(writeLock) {
         val lists = getLocalLists().toMutableList()
         lists.removeAll { it.entityId == entityId }
         saveLists(lists)
         prefs.edit().remove(itemsKey(entityId)).apply()
     }
 
-    fun renameList(entityId: String, newName: String) {
+    fun renameList(entityId: String, newName: String) = synchronized(writeLock) {
         val lists = getLocalLists().toMutableList()
         val index = lists.indexOfFirst { it.entityId == entityId }
         if (index >= 0) {
@@ -63,7 +63,7 @@ class LocalTodoStore(context: Context) {
         description: String? = null,
         due: String? = null,
         position: AddItemPosition = AddItemPosition.TOP
-    ): TodoItem {
+    ): TodoItem = synchronized(writeLock) {
         val items = getItems(entityId).toMutableList()
         val item = TodoItem(
             uid = UUID.randomUUID().toString(),
@@ -78,10 +78,10 @@ class LocalTodoStore(context: Context) {
         }
         saveItems(entityId, items)
         updateListCount(entityId, items)
-        return item
+        item
     }
 
-    fun updateItemStatus(entityId: String, itemUid: String, completed: Boolean) {
+    fun updateItemStatus(entityId: String, itemUid: String, completed: Boolean) = synchronized(writeLock) {
         val items = getItems(entityId).toMutableList()
         val index = items.indexOfFirst { it.uid == itemUid }
         if (index >= 0) {
@@ -99,7 +99,7 @@ class LocalTodoStore(context: Context) {
         status: String? = null,
         description: String? = null,
         due: String? = null
-    ) {
+    ) = synchronized(writeLock) {
         val items = getItems(entityId).toMutableList()
         val index = items.indexOfFirst { it.uid == itemUid }
         if (index >= 0) {
@@ -116,16 +116,16 @@ class LocalTodoStore(context: Context) {
         }
     }
 
-    fun removeItem(entityId: String, itemUid: String) {
+    fun removeItem(entityId: String, itemUid: String) = synchronized(writeLock) {
         val items = getItems(entityId).toMutableList()
         items.removeAll { it.uid == itemUid }
         saveItems(entityId, items)
         updateListCount(entityId, items)
     }
 
-    fun moveItem(entityId: String, itemUid: String, previousUid: String?) {
+    fun moveItem(entityId: String, itemUid: String, previousUid: String?) = synchronized(writeLock) {
         val items = getItems(entityId).toMutableList()
-        val item = items.firstOrNull { it.uid == itemUid } ?: return
+        val item = items.firstOrNull { it.uid == itemUid } ?: return@synchronized
         items.removeAll { it.uid == itemUid }
         if (previousUid == null) {
             items.add(0, item)
@@ -138,7 +138,7 @@ class LocalTodoStore(context: Context) {
     }
 
     /** Inserts [item] into the target and removes its uid from the source in one prefs write. */
-    fun moveItemToList(fromEntityId: String, toEntityId: String, item: TodoItem, position: AddItemPosition) {
+    fun moveItemToList(fromEntityId: String, toEntityId: String, item: TodoItem, position: AddItemPosition) = synchronized(writeLock) {
         val source = getItems(fromEntityId).filter { it.uid != item.uid }
         val target = getItems(toEntityId).filter { it.uid != item.uid }.toMutableList()
         when (position) {
@@ -188,6 +188,8 @@ class LocalTodoStore(context: Context) {
     private fun itemsKey(entityId: String) = "${KEY_ITEMS_PREFIX}$entityId"
 
     companion object {
+        /** Every change reads, edits and writes a whole list, and the app and the widget use separate instances. */
+        private val writeLock = Any()
         private const val PREFS_NAME = "hado_local_todo"
         private const val KEY_LISTS = "lists"
         private const val KEY_ITEMS_PREFIX = "items_"

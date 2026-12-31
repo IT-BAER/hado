@@ -84,6 +84,7 @@ import com.baer.hado.data.model.HaState
 import com.baer.hado.data.model.TodoItem
 import com.baer.hado.data.model.TodoItemStatus
 import com.baer.hado.data.model.TodoListFeature
+import com.baer.hado.data.model.withRequiredFields
 import com.baer.hado.ui.theme.HadoTheme
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
@@ -152,7 +153,7 @@ private object ItemsCache {
         val json = prefs.getString(entityId, null) ?: return null
         return try {
             val type = object : TypeToken<List<TodoItem>>() {}.type
-            Gson().fromJson(json, type)
+            Gson().fromJson<List<TodoItem>>(json, type).withRequiredFields()
         } catch (_: Exception) {
             null
         }
@@ -1499,7 +1500,7 @@ private fun parseItemsFromResponse(
         val itemsJson = gson.toJson(itemsList)
         Log.d("HAdo", "parseItemsFromResponse itemsJson=$itemsJson")
         val itemsType = object : TypeToken<List<TodoItem>>() {}.type
-        val parsed: List<TodoItem> = gson.fromJson(itemsJson, itemsType)
+        val parsed = gson.fromJson<List<TodoItem>>(itemsJson, itemsType).withRequiredFields()
         parsed.forEach { item ->
             Log.d("HAdo", "  item uid=${item.uid} summary=${item.summary} due=${item.due} desc=${item.description?.take(30)}")
         }

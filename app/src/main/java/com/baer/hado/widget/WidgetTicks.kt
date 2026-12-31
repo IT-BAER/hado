@@ -15,7 +15,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.job
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 
@@ -40,20 +39,19 @@ internal object WidgetTicks {
 
     private const val SYNC_TIMEOUT_MS = 15_000L
     /** Redrawing replaces the rows, which would cut off a row's animation or swallow the next tap. */
-    private const val PAUSE_MS = 1_000L
+    private const val PAUSE_MS = 600L
 
     private val gson = Gson()
     private val listType = object : TypeToken<List<WidgetListData>>() {}.type
 
     /** Guards the saved ticks together with [sending] and [drawJob]. */
     private val lock = Any()
-    private val sending = mutableSetOf<String>()
+    private val sending = mutableMapOf<String, Job>()
     private var drawJob: Job? = null
     @Volatile private var lastTickAt = -PAUSE_MS
 
     private val syncScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val drawScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val localStoreLock = Any()
 
     private fun store(context: Context) = context.getSharedPreferences("widget_ticks", Context.MODE_PRIVATE)
 
@@ -76,10 +74,10 @@ internal object WidgetTicks {
         ticks.entries.filter { it.key.accountId == accountId }
             .fold(lists) { result, (target, completed) -> result.withStatus(target, completed) }
 
-    /** Sends what is left over from an ended process, then waits until every tick has its answer. */
-    suspend fun awaitSync(context: Context) {
+    /** Sends what is left over from an ended process, then waits until every tick in [scope] has its answer. */
+    suspend fun awaitSync(context: Context, scope: (Target) -> Boolean = { true }) {
         sendAll(context)
-        syncScope.coroutineContext.job.children.toList().joinAll()
+        synchronized(lock) { sending.filterKeys { scope(Target.fromKey(it)) }.values.toList() }.joinAll()
     }
 
     private fun remainingPause() = lastTickAt + PAUSE_MS - SystemClock.elapsedRealtime()
@@ -92,7 +90,7 @@ internal object WidgetTicks {
     }
 
     private fun sendAll(context: Context) = synchronized(lock) {
-        store(context).all.keys.filter { sending.add(it) }.forEach { key -> syncScope.launch { sync(context, key) } }
+        store(context).all.keys.filter { it !in sending }.forEach { key -> sending[key] = syncScope.launch { sync(context, key) } }
     }
 
     private suspend fun sync(context: Context, key: String) {
@@ -126,7 +124,7 @@ internal object WidgetTicks {
 
     private fun send(context: Context, target: Target, completed: Boolean): Boolean {
         if (TokenManager(context).isDemoMode) {
-            synchronized(localStoreLock) { LocalTodoStore(context).updateItemStatus(target.entityId, target.itemUid, completed) }
+            LocalTodoStore(context).updateItemStatus(target.entityId, target.itemUid, completed)
             return true
         }
         // Without an account id the client would talk to the active server instead of the removed one.

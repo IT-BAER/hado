@@ -87,3 +87,20 @@ data class ServiceCallRequest(
     val rename: String? = null,
     val status: String? = null
 )
+
+/**
+ * Home Assistant leaves out empty fields, and Gson then puts null into non-null properties.
+ * An item can also be addressed by its title, so that stands in for a missing uid.
+ * Lists need unique ids: of several items with the same one, an open item is kept before a completed one.
+ */
+@Suppress("USELESS_ELVIS", "UNNECESSARY_SAFE_CALL")
+fun List<TodoItem>.withRequiredFields(): List<TodoItem> {
+    val items = mapNotNull { item ->
+        val title = item.summary ?: ""
+        val id = item.uid?.ifEmpty { null } ?: title
+        if (id.isEmpty()) null
+        else TodoItem(id, title, item.status ?: TodoItemStatus.NEEDS_ACTION, item.description, item.due)
+    }
+    val openIds = items.filterNot { it.isCompleted }.map { it.uid }.toSet()
+    return items.filterNot { it.isCompleted && it.uid in openIds }.distinctBy { it.uid }
+}

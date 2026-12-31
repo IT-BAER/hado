@@ -157,6 +157,9 @@ class SelectListAction : ActionCallback {
     ) {
         val entityId = parameters[PARAM_ENTITY_ID] ?: return
         updateAppWidgetState(context, glanceId) { prefs ->
+            if (prefs[TodoWidgetKeys.CURRENT_LIST_KEY] != entityId) {
+                prefs[TodoWidgetKeys.LIST_SLOT_KEY] = (prefs[TodoWidgetKeys.LIST_SLOT_KEY] ?: 0) + 1
+            }
             prefs[TodoWidgetKeys.CURRENT_LIST_KEY] = entityId
         }
         TodoWidget().publish(context, glanceId)

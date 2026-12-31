@@ -5,6 +5,7 @@ import android.os.SystemClock
 import android.util.Log
 import com.baer.hado.data.local.TokenManager
 import okhttp3.Call
+import okhttp3.ConnectionPool
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -37,7 +38,7 @@ class WidgetHttpClient(context: Context, accountId: String? = null, timeLimitMs:
 
     private val tokenManager = TokenManager(context)
     private val account: TokenManager.Account? = tokenManager.account(accountId)
-    private val client = sharedClient
+    private val client get() = sharedClient.also { dropStaleConnections() }
     private val deadline = timeLimitMs?.let { SystemClock.elapsedRealtime() + it }
     private val gson = Gson()
 
@@ -351,6 +352,20 @@ class WidgetHttpClient(context: Context, accountId: String? = null, timeLimitMs:
 
     private companion object {
         /** One connection pool for all clients, so a widget action can reuse the open connection. */
-        val sharedClient = OkHttpClient()
+        val sharedClient: OkHttpClient = OkHttpClient.Builder()
+            .connectionPool(ConnectionPool(5, MAX_IDLE_MS, TimeUnit.MILLISECONDS))
+            .build()
+
+        /** A network can drop an idle connection without telling the phone, and a request on it only times out. */
+        const val MAX_IDLE_MS = 30_000L
+        var lastUsedAt = 0L
+
+        /** The pool's idle limit stands still while the phone sleeps, elapsedRealtime() does not. */
+        @Synchronized
+        fun dropStaleConnections() {
+            val now = SystemClock.elapsedRealtime()
+            if (now - lastUsedAt > MAX_IDLE_MS) sharedClient.connectionPool.evictAll()
+            lastUsedAt = now
+        }
     }
 }

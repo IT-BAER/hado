@@ -8,6 +8,7 @@ import com.baer.hado.data.local.TokenManager
 import com.baer.hado.data.model.HaState
 import com.baer.hado.data.model.TodoItem
 import com.baer.hado.data.model.TodoItemStatus
+import com.baer.hado.data.model.withRequiredFields
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -94,7 +95,7 @@ class TodoRepository @Inject constructor(
             val itemsList = entityData["items"] ?: return emptyList()
             val itemsJson = gson.toJson(itemsList)
             val itemsType = object : TypeToken<List<TodoItem>>() {}.type
-            gson.fromJson(itemsJson, itemsType)
+            gson.fromJson<List<TodoItem>>(itemsJson, itemsType).withRequiredFields()
         } catch (_: Exception) {
             emptyList()
         }

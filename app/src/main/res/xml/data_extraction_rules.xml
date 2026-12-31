@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Moving to a new phone ignores backup_rules.xml. The login is encrypted with a key that stays on the old phone. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="hado_secure_prefs.xml" />
+        <exclude domain="sharedpref" path="widget_ticks.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="hado_secure_prefs.xml" />
+        <exclude domain="sharedpref" path="widget_ticks.xml" />
+    </device-transfer>
+</data-extraction-rules>

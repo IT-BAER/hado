@@ -30,4 +30,9 @@
         <item name="android:stateListAnimator">@animator/widget_tick_leave</item>
         <item name="android:textColor">@android:color/transparent</item>
     </style>
+
+    <style name="WidgetItemTick.Done">
+        <item name="android:checked">true</item>
+        <item name="android:stateListAnimator">@animator/widget_tick_done_leave</item>
+    </style>
 </resources>

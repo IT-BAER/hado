@@ -11,6 +11,5 @@
         android:layout_height="wrap_content"
         android:paddingStart="36dp"
         android:paddingEnd="0dp"
-        android:text="@string/widget_all_done"
         android:textColor="@color/glance_colorOutline" />
 </FrameLayout>
