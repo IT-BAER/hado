@@ -5,6 +5,15 @@ All notable changes to HAdo will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- Ticking in the widget is instant: the item closes with a short animation and syncs in the background, so you can tap one item after another. It only comes back if Home Assistant refuses the change or does not answer within 15 seconds
+
+### Fixed
+- The widget no longer jumps back to the top of the list when you tick an item or it refreshes (Android 17 QPR2)
+- A tick is no longer lost when you tap several items quickly or Android ends the app during the sync
+
 ## [1.4.2] - 2026-12-28
 
 ### Added

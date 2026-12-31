@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
+import com.baer.hado.widget.WidgetTicks
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.UUID
 import javax.inject.Inject
@@ -11,7 +12,7 @@ import javax.inject.Singleton
 
 @Singleton
 class TokenManager @Inject constructor(
-    @ApplicationContext context: Context
+    @ApplicationContext private val context: Context
 ) {
     private val masterKey = MasterKey.Builder(context)
         .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
@@ -187,6 +188,8 @@ class TokenManager @Inject constructor(
 
     fun clearAll() {
         prefs.edit().clear().apply()
+        // The next login reuses the primary account id, so ticks left over would go to that server.
+        WidgetTicks.clear(context)
     }
 
     companion object {

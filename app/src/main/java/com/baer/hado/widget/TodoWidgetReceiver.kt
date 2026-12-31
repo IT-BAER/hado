@@ -8,7 +8,6 @@ import android.util.Log
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
-import androidx.glance.appwidget.state.updateAppWidgetState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -23,8 +22,7 @@ class TodoWidgetReceiver : GlanceAppWidgetReceiver() {
 
     /**
      * Glance's own handler only re-renders for SizeMode.Exact/Responsive, so a resize never reaches this
-     * SizeMode.Single widget. Store the new width in the widget state and redraw, so layout that depends on
-     * the width (the carousel pager) fits. Going through the state also makes Glance's own session redraw.
+     * SizeMode.Single widget. Redraw, so layout that depends on the width (the carousel pager) fits.
      * Skips super on purpose: it calls goAsync() too, and only the first call per broadcast gets a result.
      */
     @SuppressLint("MissingSuperCall")
@@ -37,14 +35,7 @@ class TodoWidgetReceiver : GlanceAppWidgetReceiver() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.Default).launch {
             try {
-                val glanceId = GlanceAppWidgetManager(context).getGlanceIdBy(appWidgetId)
-                val minWidth = newOptions.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
-                if (minWidth > 0) {
-                    updateAppWidgetState(context, glanceId) { prefs ->
-                        prefs[TodoWidgetKeys.MIN_WIDTH_KEY] = minWidth
-                    }
-                }
-                TodoWidget().publish(context, glanceId)
+                TodoWidget().publish(context, GlanceAppWidgetManager(context).getGlanceIdBy(appWidgetId))
             } catch (e: Exception) {
                 Log.w("HAdo", "Widget redraw after resize failed", e)
             } finally {

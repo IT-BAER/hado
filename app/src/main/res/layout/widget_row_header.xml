@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/row"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:theme="@android:style/Theme.DeviceDefault">
+
+    <LinearLayout
+        android:id="@+id/row_main"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:background="?android:attr/selectableItemBackground"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/header_emoji"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="6dp"
+            android:maxLines="1"
+            android:textColor="@color/glance_colorOnSurface" />
+
+        <ImageView
+            android:id="@+id/header_image"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="6dp"
+            android:clipToOutline="true"
+            android:contentDescription="@null" />
+
+        <TextView
+            android:id="@+id/header_name"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/glance_colorOnSurface"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <ImageView
+        android:id="@+id/row_mic"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:background="@drawable/widget_ripple_circle"
+        android:contentDescription="@string/cd_voice_input"
+        android:padding="7dp"
+        android:src="@drawable/ic_widget_mic"
+        android:tint="@color/glance_colorPrimary"
+        tools:ignore="UseAppTint" />
+
+    <ImageView
+        android:id="@+id/row_add"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:background="@drawable/widget_ripple_circle"
+        android:contentDescription="@string/cd_add_item"
+        android:padding="7dp"
+        android:src="@drawable/ic_widget_add"
+        android:tint="@color/glance_colorPrimary"
+        tools:ignore="UseAppTint" />
+</LinearLayout>

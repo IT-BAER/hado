@@ -1,8 +1,10 @@
 package com.baer.hado.widget
 
 import android.content.Context
+import android.os.SystemClock
 import android.util.Log
 import com.baer.hado.data.local.TokenManager
+import okhttp3.Call
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -24,8 +26,9 @@ import java.util.concurrent.atomic.AtomicReference
 /**
  * Shared OkHttp client for widget code that handles token refresh on 401.
  * Talks to [accountId]'s server, or to the active server when it is null.
+ * [timeLimitMs] is the time for everything this client sends, token refresh and retry included.
  */
-class WidgetHttpClient(context: Context, accountId: String? = null) {
+class WidgetHttpClient(context: Context, accountId: String? = null, timeLimitMs: Long? = null) {
 
     data class CurrentUserInfo(
         val id: String,
@@ -34,7 +37,8 @@ class WidgetHttpClient(context: Context, accountId: String? = null) {
 
     private val tokenManager = TokenManager(context)
     private val account: TokenManager.Account? = tokenManager.account(accountId)
-    private val client = OkHttpClient()
+    private val client = sharedClient
+    private val deadline = timeLimitMs?.let { SystemClock.elapsedRealtime() + it }
     private val gson = Gson()
 
     /** Resolved account, or null when the requested account no longer exists. */
@@ -56,6 +60,11 @@ class WidgetHttpClient(context: Context, accountId: String? = null) {
         val body = jsonBody.toRequestBody("application/json".toMediaType())
         val request = buildRequest(url).post(body).build()
         return executeWithRefresh(request)
+    }
+
+    private fun newCall(request: Request): Call = client.newCall(request).also { call ->
+        // At least 1 ms, because OkHttp reads 0 as "no limit".
+        deadline?.let { call.timeout().timeout((it - SystemClock.elapsedRealtime()).coerceAtLeast(1), TimeUnit.MILLISECONDS) }
     }
 
     private fun buildUrl(path: String): String? {
@@ -90,7 +99,7 @@ class WidgetHttpClient(context: Context, accountId: String? = null) {
                 .removeHeader("Authorization")
                 .addHeader("Authorization", "Bearer ${account?.accessToken}")
                 .build()
-            val response = client.newCall(currentRequest).execute()
+            val response = newCall(currentRequest).execute()
             if (response.code == 401 && account?.refreshToken != null) {
                 Log.w("HAdo", "Got 401 for ${request.url}, attempting token refresh")
                 response.close()
@@ -101,7 +110,7 @@ class WidgetHttpClient(context: Context, accountId: String? = null) {
                         .removeHeader("Authorization")
                         .addHeader("Authorization", "Bearer ${account.accessToken}")
                         .build()
-                    client.newCall(retryRequest).execute()
+                    newCall(retryRequest).execute()
                 } else {
                     Log.w("HAdo", "Token refresh failed, returning null")
                     null
@@ -132,7 +141,7 @@ class WidgetHttpClient(context: Context, accountId: String? = null) {
                 .post(formBody)
                 .build()
 
-            val response = client.newCall(request).execute()
+            val response = newCall(request).execute()
             if (!response.isSuccessful) {
                 val errorBody = response.body?.string()
                 Log.w("HAdo", "Token refresh failed: ${response.code} — $errorBody")
@@ -338,5 +347,10 @@ class WidgetHttpClient(context: Context, accountId: String? = null) {
 
         latch.await(10, TimeUnit.SECONDS)
         return success.get()
+    }
+
+    private companion object {
+        /** One connection pool for all clients, so a widget action can reuse the open connection. */
+        val sharedClient = OkHttpClient()
     }
 }

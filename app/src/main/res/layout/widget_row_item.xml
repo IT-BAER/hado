@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An item whose whole row ticks. The tick button lies over the text and speaks for it. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/row"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:addStatesFromChildren="true"
+    android:stateListAnimator="@animator/widget_row_leave"
+    android:theme="@android:style/Theme.DeviceDefault">
+
+    <FrameLayout
+        android:id="@+id/item_content"
+        style="@style/WidgetItemContent"
+        android:importantForAccessibility="noHideDescendants">
+
+        <include layout="@layout/widget_row_item_body" />
+    </FrameLayout>
+
+    <RadioButton
+        android:id="@+id/item_tick"
+        style="@style/WidgetItemTick"
+        android:layout_width="match_parent" />
+</FrameLayout>

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="WidgetList" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:divider">@null</item>
+        <item name="android:listSelector">@android:color/transparent</item>
+    </style>
+
+    <!-- The negative margins keep the visible text out of the row's height, so the row can close over it. -->
+    <style name="WidgetItemContent" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_gravity">center_vertical</item>
+        <item name="android:layout_marginTop">-1000dp</item>
+        <item name="android:layout_marginBottom">-1000dp</item>
+        <item name="android:layout_marginStart">40dp</item>
+    </style>
+
+    <!-- A radio button, because a second tap can't untick it while the row closes. It carries the item's text
+         unseen: that gives the row its height and screen readers a name. -->
+    <style name="WidgetItemTick" parent="">
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:background">@drawable/widget_ripple</item>
+        <item name="android:button">@drawable/widget_tick</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">0dp</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:stateListAnimator">@animator/widget_tick_leave</item>
+        <item name="android:textColor">@android:color/transparent</item>
+    </style>
+</resources>

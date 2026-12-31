@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The lists sit in the root layout on purpose: Android 17 QPR2 rebuilds nested RemoteViews on every update,
+     which scrolls a nested list back to the top. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipToOutline="true"
+    android:layoutDirection="locale"
+    android:theme="@android:style/Theme.DeviceDefault">
+
+    <LinearLayout
+        android:id="@+id/widget_column"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <FrameLayout
+            android:id="@+id/widget_title_bar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <ListView android:id="@+id/widget_list_0" style="@style/WidgetList" />
+            <ListView android:id="@+id/widget_list_1" style="@style/WidgetList" />
+            <ListView android:id="@+id/widget_list_2" style="@style/WidgetList" />
+            <ListView android:id="@+id/widget_list_3" style="@style/WidgetList" />
+            <ListView android:id="@+id/widget_list_4" style="@style/WidgetList" />
+            <ListView android:id="@+id/widget_list_5" style="@style/WidgetList" />
+            <ListView android:id="@+id/widget_list_6" style="@style/WidgetList" />
+            <ListView android:id="@+id/widget_list_7" style="@style/WidgetList" />
+            <ListView android:id="@+id/widget_list_8" style="@style/WidgetList" />
+            <ListView android:id="@+id/widget_list_9" style="@style/WidgetList" />
+
+            <TextView
+                android:id="@+id/widget_message"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:textColor="@color/glance_colorOnSurfaceVariant" />
+        </FrameLayout>
+    </LinearLayout>
+
+    <FrameLayout
+        android:id="@+id/widget_overlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+</FrameLayout>

@@ -42,6 +42,9 @@ class TodoWidgetWorker @AssistedInject constructor(
             .takeIf { it != AppWidgetManager.INVALID_APPWIDGET_ID }
         val targetAccountId = inputData.getString(KEY_INPUT_ACCOUNT_ID)
 
+        // Fetch after the ticks have arrived. This job also keeps the process and its network alive until then.
+        WidgetTicks.awaitSync(context)
+
         val isLocalMode = tokenManager.isDemoMode
         // When each server's fetch began; local mode counts as the null server.
         val fetchStarts = mutableMapOf<String?, Long>(null to SystemClock.elapsedRealtimeNanos())
@@ -77,8 +80,8 @@ class TodoWidgetWorker @AssistedInject constructor(
             }
             if (allLists == null) {
                 anyFetchFailed = true
-                // Redraw anyway: a lock left by an ended process must not stay on screen while offline.
-                TodoWidget().publish(context, glanceId)
+                // Redraw anyway: due dates like "today" are relative to the current day.
+                TodoWidget().publishAfterPause(context, glanceId)
                 continue
             }
 
@@ -91,7 +94,7 @@ class TodoWidgetWorker @AssistedInject constructor(
                     prefs[TodoWidgetKeys.SERVER_REMOVED_KEY] = localLists == null && accountId == null
                 }
             }
-            TodoWidget().publish(context, glanceId)
+            TodoWidget().publishAfterPause(context, glanceId)
         }
         // Retry before re-chaining: a REPLACE enqueue under this work's own name would cancel the retry.
         if (anyFetchFailed) return Result.retry()
@@ -218,6 +221,12 @@ class TodoWidgetWorker @AssistedInject constructor(
 
         /** Start of the newest fetch written to each widget, by appWidgetId. */
         private val newestFetch = ConcurrentHashMap<Int, Long>()
+
+        /** Keeps fetches that have already started from overwriting a change that has just been synced. */
+        fun discardRunningFetches(appWidgetId: Int) {
+            newestFetch.merge(appWidgetId, SystemClock.elapsedRealtimeNanos(), ::maxOf)
+        }
+
         private const val KEY_INPUT_IS_CHAIN = "input_is_chain"
 
         /**

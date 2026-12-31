@@ -96,6 +96,11 @@
                 android:resource="@xml/todo_widget_info" />
         </receiver>
 
+        <!-- Taps on widget list rows -->
+        <receiver
+            android:name=".widget.WidgetRowTapReceiver"
+            android:exported="false" />
+
         <receiver
             android:name=".notifications.OverdueNotificationActionReceiver"
             android:exported="false" />
