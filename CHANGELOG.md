@@ -5,7 +5,7 @@ All notable changes to HAdo will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.4.3] - 2026-12-31
 
 ### Changed
 - Ticking in the widget is instant: the item closes with a short animation and syncs in the background, so you can tap one item after another. It only comes back if Home Assistant refuses the change or does not answer within 15 seconds
